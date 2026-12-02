@@ -319,6 +319,25 @@ import {
           state.firebase.pendingWrites = merged.filter((record) => record.pendingSync).length;
           state.firebase.connected = !snapshot.metadata.fromCache;
 
+          if (
+            state.currentUser?.role === 'Administrador'
+            && !state.firebase.summaryBackfillStarted
+            && !snapshot.metadata.fromCache
+          ) {
+            state.firebase.summaryBackfillStarted = true;
+            backfillGlobalAttendanceSummaries()
+              .then((updatedCount) => {
+                if (updatedCount > 0) {
+                  showToast('Se preparó el historial global de últimas atenciones.', 'success');
+                }
+              })
+              .catch((error) => {
+                console.error('Error preparando resúmenes globales de última atención:', error);
+                state.firebase.summaryBackfillStarted = false;
+                showToast('No se pudieron preparar los resúmenes globales de última atención.', 'error');
+              });
+          }
+
           updateFirebaseStatusUI(
             state.firebase.connected,
             state.firebase.app?.options.projectId,
@@ -429,18 +448,17 @@ import {
       return Timestamp.fromMillis(getAttendanceTimestampMillis(record));
     }
 
-    function getAdvisorLatestAttendanceSummaryRef(studentCode, yearMonth = getTodayISO().slice(0, 7)) {
-    const cleanMonth = /^\d{4}-\d{2}$/.test(yearMonth) ? yearMonth : getTodayISO().slice(0, 7);
-    return doc(
-      state.firebase.db,
-      'artifacts',
-      appId,
-      'public',
-      'data',
-      'ultimaAtencionAsesores',
-      `${cleanMonth}_${studentCode}`
-    );
-  }
+    function getAdvisorLatestAttendanceSummaryRef(studentCode) {
+      return doc(
+        state.firebase.db,
+        'artifacts',
+        appId,
+        'public',
+        'data',
+        'ultimaAtencionAsesores',
+        studentCode
+      );
+    }
 
  function createAdvisorAttendanceSummaryData(studentCode, record) {
       return {
@@ -453,6 +471,58 @@ import {
         createdAtServer: record.createdAtServer || toAttendanceTimestamp(record),
         recordId: record.id
       };
+    }
+
+    async function backfillGlobalAttendanceSummaries() {
+      const summariesRef = collection(
+        state.firebase.db,
+        'artifacts',
+        appId,
+        'public',
+        'data',
+        'ultimaAtencionAsesores'
+      );
+      const summariesSnapshot = await getDocs(summariesRef);
+      const latestByStudent = new Map();
+
+      summariesSnapshot.forEach((summarySnapshot) => {
+        const summary = summarySnapshot.data();
+        const studentCode = String(summary.registro || '').trim();
+        if (!isValidStudentCode(studentCode) || !summary.recordId) return;
+
+        const timestamp = summary.createdAtServer?.toMillis?.() || 0;
+        const current = latestByStudent.get(studentCode);
+        const currentTimestamp = current?.data.createdAtServer?.toMillis?.() || 0;
+        if (
+          !current
+          || timestamp > currentTimestamp
+          || (timestamp === currentTimestamp && summary.recordId > current.data.recordId)
+        ) {
+          latestByStudent.set(studentCode, { id: summarySnapshot.id, data: summary });
+        }
+      });
+
+      const summariesToWrite = [];
+      latestByStudent.forEach((latest, studentCode) => {
+        if (latest.id === studentCode) return;
+        summariesToWrite.push({
+          ref: getAdvisorLatestAttendanceSummaryRef(studentCode),
+          data: createAdvisorAttendanceSummaryData(studentCode, {
+            ...latest.data,
+            id: latest.data.recordId
+          })
+        });
+      });
+
+      for (let index = 0; index < summariesToWrite.length; index += 450) {
+        const batch = writeBatch(state.firebase.db);
+        summariesToWrite.slice(index, index + 450).forEach(({ ref, data }) => {
+          batch.set(ref, data);
+        });
+        await batch.commit();
+      }
+
+      return summariesToWrite.length;
     }
 
     function updateFirebaseStatusUI(isConnected, projectId = '', isReady = false) {
@@ -893,60 +963,41 @@ import {
       input.focus();
     };
 
-    function getStudentAttendanceSummary(studentCode, yearMonth = getTodayISO().slice(0, 7)) {
-    const cleanMonth = /^\d{4}-\d{2}$/.test(yearMonth) ? yearMonth : getTodayISO().slice(0, 7);
-    const cacheKey = `${cleanMonth}|${studentCode}`;
-    const cached = state.studentSummaryCache.get(cacheKey);
-    if (cached && (Date.now() - cached.cachedAt) < 60000) {
-      return Promise.resolve(cached.data);
-    }
+    function getStudentAttendanceSummary(studentCode) {
+      const cached = state.studentSummaryCache.get(studentCode);
+      if (cached && (Date.now() - cached.cachedAt) < 60000) {
+        return Promise.resolve(cached.data);
+      }
 
-    const cachedLookup = state.latestAttendanceLookup;
-    if (cachedLookup.key === cacheKey && cachedLookup.promise) return cachedLookup.promise;
+      const cachedLookup = state.latestAttendanceLookup;
+      if (cachedLookup.key === studentCode && cachedLookup.promise) return cachedLookup.promise;
 
-  const promise = getDoc(getAdvisorLatestAttendanceSummaryRef(studentCode, cleanMonth))
-      .then(async (snapshot) => {
-        if (!snapshot.exists()) return { found: false };
+      const promise = getDoc(getAdvisorLatestAttendanceSummaryRef(studentCode))
+        .then((snapshot) => {
+          if (!snapshot.exists()) return { found: false };
 
-        const raw = snapshot.data();
-        let canalAtencion = raw.canalAtencion || '';
-
-        // Si el resumen fue guardado antes de añadir canalAtencion, intentar leerlo del registro original (1 lectura puntual)
-        if (!canalAtencion && raw.recordId && state.firebase.db) {
-          try {
-            const origSnap = await getDoc(
-              doc(state.firebase.db, 'artifacts', appId, 'public', 'data', 'atenciones', raw.recordId)
-            );
-            if (origSnap.exists()) {
-              canalAtencion = origSnap.data().canalAtencion || 'plataforma';
-            }
-          } catch (_) {
-            // Si las reglas no permiten leer el doc de otro asesor, continuar sin bloquear la alerta
+          const raw = snapshot.data();
+          const data = {
+            found: true,
+            recordId: raw.recordId || '',
+            fecha: raw.fecha,
+            asesor: raw.asesor,
+            canalAtencion: raw.canalAtencion || '',
+            tramites: raw.tramites || {},
+            observaciones: raw.observaciones || '',
+            createdAtMillis: raw.createdAtServer?.toMillis?.() ?? null
+          };
+          state.studentSummaryCache.set(studentCode, { data, cachedAt: Date.now() });
+          return data;
+        })
+        .finally(() => {
+          if (state.latestAttendanceLookup.promise === promise) {
+            state.latestAttendanceLookup = { key: '', promise: null };
           }
-        }
-
-        const data = {
-          found: true,
-          recordId: raw.recordId || '',
-          fecha: raw.fecha,
-          asesor: raw.asesor,
-          canalAtencion,
-          tramites: raw.tramites || {},
-          observaciones: raw.observaciones || '',
-          createdAtMillis: raw.createdAtServer?.toMillis?.() ?? null
-        };
-        state.studentSummaryCache.set(cacheKey, { data, cachedAt: Date.now() });
-        return data;
-      })
-      .finally(() => {
-        if (state.latestAttendanceLookup.promise === promise) {
-          state.latestAttendanceLookup = { key: '', promise: null };
-        }
-      });
-    state.latestAttendanceLookup = { key: cacheKey, promise };
-    return promise;
-  }
-
+        });
+      state.latestAttendanceLookup = { key: studentCode, promise };
+      return promise;
+    }
    function buildDetailedAttendanceCard({ headingText, fecha, createdAtMillis, asesor, canalAtencion, tramites, observaciones }) {
       const attendanceTime = formatTimeDisplay(createdAtMillis);
       const attendanceProcedures = PROCEDURES
@@ -1032,42 +1083,30 @@ import {
       if (spinner) spinner.classList.toggle('hidden', !visible);
     }
 
-    async function showAdvisorLatestAttendance(studentCode, matches, localLatestId, requestId) {
+    async function showLatestStudentAttendance(studentCode, matches, requestId) {
       const alertBox = document.getElementById('repeat-alert-box');
       const latestAttendance = document.getElementById('repeat-alert-history');
       const hasLocalMatches = matches.length > 0;
+      const cached = state.studentSummaryCache.get(studentCode);
+      const isCachedFresh = cached && (Date.now() - cached.cachedAt) < 60000;
+      if (!isCachedFresh) setStudentLookupSpinner(true);
 
-      const selectedDateForMonth = document.getElementById('entry-fecha').value || getTodayISO();
-  const targetMonth = selectedDateForMonth.slice(0, 7);
-  const cached = state.studentSummaryCache.get(`${targetMonth}|${studentCode}`);
-  const isCachedFresh = cached && (Date.now() - cached.cachedAt) < 60000;
-  if (!isCachedFresh) {
-    setStudentLookupSpinner(true);
-  }
-
-  try {
-    const latest = await getStudentAttendanceSummary(studentCode, targetMonth);
+      try {
+        const latest = await getStudentAttendanceSummary(studentCode);
         if (
           requestId !== state.latestAttendanceRequestId
           || document.getElementById('entry-registro').value.trim() !== studentCode
-          || !isAdvisorRole()
+          || !state.currentUser
         ) return;
 
         if (!latest.found) {
-          if (!hasLocalMatches) {
-            alertBox.classList.add('hidden');
-          }
-          return;
-        }
-
-        // Si el último registro global es el mismo que ya se mostró localmente, no duplicar tarjeta
-        if (hasLocalMatches && latest.recordId && latest.recordId === localLatestId) {
+          if (!hasLocalMatches) alertBox.classList.add('hidden');
           return;
         }
 
         const selectedDate = document.getElementById('entry-fecha').value || getTodayISO();
         const isToday = latest.fecha === selectedDate;
-       const detailedCard = buildDetailedAttendanceCard({
+        const detailedCard = buildDetailedAttendanceCard({
           headingText: 'Última atención en SAE',
           fecha: latest.fecha,
           createdAtMillis: latest.createdAtMillis,
@@ -1077,22 +1116,16 @@ import {
           observaciones: latest.observaciones
         });
 
-       alertBox.classList.remove('hidden');
-  if (!hasLocalMatches) {
-    document.getElementById('repeat-alert-badge').textContent = isToday ? '¡Atendido HOY!' : 'Atención previa este mes';
-    document.getElementById('repeat-alert-summary').textContent =
-      `El estudiante ${studentCode} ya fue atendido en ${formatMonthName(targetMonth)} por ${latest.asesor}. Al guardarse se marcará en naranja como re-consulta.`;
-  } else {
-    document.getElementById('repeat-alert-summary').textContent =
-      `Registras ${matches.length} atención(es) propia(s) en ${formatMonthName(targetMonth)}. La última atención global del mes fue realizada por ${latest.asesor}.`;
-  }
-  latestAttendance.replaceChildren(detailedCard);
+        alertBox.classList.remove('hidden');
+        document.getElementById('repeat-alert-badge').textContent =
+          isToday ? '¡Atendido HOY!' : 'Última atención';
+        document.getElementById('repeat-alert-summary').textContent =
+          `Última atención registrada el ${formatDateDisplay(latest.fecha)} por ${latest.asesor}.`;
+        latestAttendance.replaceChildren(detailedCard);
       } catch (error) {
         console.error('Error al consultar el resumen de última atención:', error);
         if (requestId !== state.latestAttendanceRequestId) return;
-        if (!hasLocalMatches) {
-          alertBox.classList.add('hidden');
-        }
+        if (!hasLocalMatches) alertBox.classList.add('hidden');
         showToast(
           `No se pudo consultar la última atención (${error?.code || 'error-desconocido'}).`,
           'error'
@@ -1103,7 +1136,6 @@ import {
         }
       }
     }
-
     // Detección instantánea usando los registros disponibles para la sesión actual.
     window.handleStudentCodeInput = function (rawVal) {
       const requestId = ++state.latestAttendanceRequestId;
@@ -1128,9 +1160,9 @@ import {
       );
 
       if (matches.length === 0) {
-     if (isAdvisorRole()) {
+     if (state.currentUser) {
           state.studentLookupTimer = setTimeout(() => {
-            showAdvisorLatestAttendance(clean, matches, '', requestId);
+            showLatestStudentAttendance(clean, matches, requestId);
           }, 300);
           return;
         }
@@ -1147,12 +1179,10 @@ import {
       alertBox.classList.remove('hidden');
 
       document.getElementById('repeat-alert-badge').textContent =
-        todayMatches.length > 0
-          ? `¡Atendido HOY (${todayMatches.length}x)!`
-          : `${matches.length} atención(es) este mes`;
+        todayMatches.length > 0 ? '¡Atendido HOY!' : 'Última atención';
 
       document.getElementById('repeat-alert-summary').textContent =
-        `El estudiante ${clean} ya registra ${matches.length} atención(es) en ${formatMonthName(targetMonth)}. Al guardarse se marcará en naranja como re-consulta.`;
+        'Consultando la última atención registrada del estudiante.';
 
       const latestAttendance = document.getElementById('repeat-alert-history');
    latestAttendance.replaceChildren(
@@ -1167,9 +1197,9 @@ import {
         })
       );
 
-     if (isAdvisorRole()) {
+     if (state.currentUser) {
         state.studentLookupTimer = setTimeout(() => {
-          showAdvisorLatestAttendance(clean, matches, latestMatch.id, requestId);
+          showLatestStudentAttendance(clean, matches, requestId);
         }, 300);
       }
     };
@@ -1269,14 +1299,14 @@ import {
         const batch = writeBatch(state.firebase.db);
         batch.set(recordRef, newPayload);
        batch.set(
-      getAdvisorLatestAttendanceSummaryRef(registro, mesAnio),
+      getAdvisorLatestAttendanceSummaryRef(registro),
       createAdvisorAttendanceSummaryData(registro, {
         ...newPayload,
         id: recordRef.id
       })
     );
  const writePromise = batch.commit();
-        state.studentSummaryCache.delete(`${mesAnio}|${registro}`);
+        state.studentSummaryCache.delete(registro);
         const queuedRecord = { id: recordRef.id, ...newPayload, pendingSync: true };
 
         state.records = [queuedRecord, ...state.records.filter((record) => record.id !== recordRef.id)];

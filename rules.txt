@@ -1,0 +1,217 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function userProfilePath() {
+      return /databases/$(database)/documents/usuarios/$(request.auth.uid);
+    }
+
+    function userData() {
+      return get(userProfilePath()).data;
+    }
+
+    function isUserActive() {
+      return !('activo' in userData()) || userData().activo != false;
+    }
+
+    function userRole() {
+      return isUserActive() && userData().rol is string ? userData().rol.trim() : '';
+    }
+
+    function userName() {
+      return userData().nombre is string ? userData().nombre.trim() : '';
+    }
+
+    function userEmail() {
+      return userData().email is string ? userData().email.trim().lower() : '';
+    }
+
+    function authEmail() {
+      return request.auth.token.email is string ? request.auth.token.email.trim().lower() : '';
+    }
+
+    function isAdmin() {
+      return signedIn() && (
+        authEmail() == 'oscarjunior0327@gmail.com'
+        || request.auth.token.rol == 'Administrador'
+        || (userRole() == 'Administrador' && userEmail() == authEmail())
+      );
+    }
+
+    function isSpecialAdvisor() {
+      return signedIn() && (
+        request.auth.token.rol == 'Asesor Especial'
+        || (userRole() == 'Asesor Especial' && userEmail() == authEmail())
+      );
+    }
+
+    function isCommonAdvisor() {
+      return signedIn() && (
+        request.auth.token.rol == 'Asesor'
+        || (userRole() == 'Asesor' && userEmail() == authEmail())
+      );
+    }
+
+    function isAnyAdvisor() {
+      return isCommonAdvisor() || isSpecialAdvisor();
+    }
+
+    function validProceduresForRole(tramites) {
+      return tramites is map
+        && (
+          isAdmin()
+          || isSpecialAdvisor()
+          || (
+            isCommonAdvisor()
+            && tramites.get('pensum', false) == false
+            && tramites.get('recargo', false) == false
+            && tramites.get('pro_forma', false) == false
+            && tramites.get('abonos', false) == false
+          )
+        );
+    }
+
+    function validStudentCode(studentCode) {
+      return studentCode is string
+        && studentCode.matches('^([0-9]{4,6}|[0-9]{5}A)$');
+    }
+
+
+    function validAttendanceChannel(channel) {
+      return channel == 'plataforma' || channel == 'wati';
+    }
+
+    function advisorSummaryRecordPath(appId) {
+      return /databases/$(database)/documents/artifacts/$(appId)/public/data/atenciones/$(request.resource.data.recordId);
+    }
+
+    function validAdvisorSummaryShape(appId, studentCode) {
+      return validStudentCode(studentCode)
+        && request.resource.data.keys().hasAll([
+          'registro',
+          'asesor',
+          'fecha',
+          'tramites',
+          'observaciones',
+          'createdAtServer',
+          'recordId'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'registro',
+          'asesor',
+          'canalAtencion',
+          'fecha',
+          'tramites',
+          'observaciones',
+          'createdAtServer',
+          'recordId'
+        ])
+        && (
+          !request.resource.data.keys().hasAny(['canalAtencion'])
+          || validAttendanceChannel(request.resource.data.canalAtencion)
+        )
+        && validStudentCode(request.resource.data.registro)
+        && studentCode == request.resource.data.registro
+        && request.resource.data.asesor is string
+        && request.resource.data.fecha is string
+        && request.resource.data.tramites is map
+        && request.resource.data.observaciones is string
+        && request.resource.data.createdAtServer is timestamp
+        && request.resource.data.recordId is string
+        && existsAfter(advisorSummaryRecordPath(appId))
+        && getAfter(advisorSummaryRecordPath(appId)).data.registro == request.resource.data.registro
+        && getAfter(advisorSummaryRecordPath(appId)).data.asesor == request.resource.data.asesor
+        && getAfter(advisorSummaryRecordPath(appId)).data.fecha == request.resource.data.fecha
+        && getAfter(advisorSummaryRecordPath(appId)).data.tramites == request.resource.data.tramites
+        && getAfter(advisorSummaryRecordPath(appId)).data.observaciones == request.resource.data.observaciones
+        && (
+          isAdmin()
+          || (
+            getAfter(advisorSummaryRecordPath(appId)).data.asesorUid == request.auth.uid
+            && getAfter(advisorSummaryRecordPath(appId)).data.createdAtServer is timestamp
+            && getAfter(advisorSummaryRecordPath(appId)).data.createdAtServer
+              == request.resource.data.createdAtServer
+          )
+        );
+    }
+
+    match /usuarios/{userId} {
+      allow get: if isAdmin() || (signedIn() && request.auth.uid == userId);
+      allow list: if isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /artifacts/{appId}/public/data/atenciones/{recordId} {
+      allow get: if isAdmin() || isAnyAdvisor();
+      allow list: if isAdmin()
+        || (isAnyAdvisor() && resource.data.asesorUid == request.auth.uid)
+        || (isAnyAdvisor() && validStudentCode(resource.data.registro) && request.query.limit <= 50);
+
+      allow create: if validStudentCode(request.resource.data.registro)
+        && validProceduresForRole(request.resource.data.tramites)
+        && (
+          !request.resource.data.keys().hasAny(['canalAtencion'])
+          || validAttendanceChannel(request.resource.data.canalAtencion)
+        )
+        && (
+          isAdmin()
+          || (
+            isAnyAdvisor()
+            && request.resource.data.asesorUid == request.auth.uid
+            && request.resource.data.asesor == userName()
+            && request.resource.data.createdAtServer == request.time
+          )
+        );
+
+      allow update: if validProceduresForRole(request.resource.data.tramites)
+        && (
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny(['registro'])
+          || validStudentCode(request.resource.data.registro)
+        ) && (
+          !request.resource.data.keys().hasAny(['canalAtencion'])
+          || validAttendanceChannel(request.resource.data.canalAtencion)
+        ) && (
+          isAdmin()
+          || (
+            isAnyAdvisor()
+            && resource.data.asesorUid == request.auth.uid
+            && request.resource.data.asesorUid == request.auth.uid
+            && request.resource.data.asesor == userName()
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['tramites', 'observaciones', 'canalAtencion', 'congelamientoDetalle'])
+          )
+        );
+
+      allow delete: if isAdmin();
+    }
+
+    match /artifacts/{appId}/public/data/ultimaAtencionAsesores/{studentCode} {
+      allow get: if validStudentCode(studentCode) && (isAdmin() || isAnyAdvisor());
+      allow list: if isAdmin();
+
+      allow create: if (isAdmin() || isAnyAdvisor())
+        && validAdvisorSummaryShape(appId, studentCode);
+
+      allow update: if validAdvisorSummaryShape(appId, studentCode)
+        && (
+          isAdmin()
+          || (
+            isAnyAdvisor()
+            && (
+              request.resource.data.createdAtServer > resource.data.createdAtServer
+              || (
+                request.resource.data.createdAtServer == resource.data.createdAtServer
+                && request.resource.data.recordId > resource.data.recordId
+              )
+            )
+          )
+        );
+
+      allow delete: if isAdmin();
+    }
+  }
+}
