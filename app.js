@@ -21,6 +21,9 @@ import {
   query,
   where,
   limit,
+  documentId,
+  orderBy,
+  startAfter,
   writeBatch,
   serverTimestamp,
   Timestamp
@@ -150,7 +153,8 @@ import {
         connected: false,
         pendingWrites: 0,
         unsubscribeSnapshot: null,
-        summaryBackfillStarted: false
+        summaryBackfillStarted: false,
+        timelineBackfillStarted: false
       },
       latestAttendanceLookup: { key: '', promise: null },
       latestAttendanceRequestId: 0,
@@ -352,6 +356,30 @@ import {
               });
           }
 
+          if (
+            state.currentUser?.role === 'Administrador'
+            && !state.firebase.timelineBackfillStarted
+            && !localStorage.getItem('saeStudentTimelineBackfillV1')
+            && !snapshot.metadata.fromCache
+          ) {
+            state.firebase.timelineBackfillStarted = true;
+            backfillStudentTimeline()
+              .then(({ updatedCount, failedCount }) => {
+                if (failedCount === 0) {
+                  localStorage.setItem('saeStudentTimelineBackfillV1', '1');
+                  showToast(`Se preparó el expediente cronológico de ${updatedCount} atenciones.`, 'success');
+                } else {
+                  showToast(`Se migraron ${updatedCount} atenciones; ${failedCount} no pudieron agregarse al expediente.`, 'error');
+                }
+              })
+              .catch((error) => {
+                console.error('Error preparando expedientes cronológicos:', error);
+                showToast(
+                  `No se pudieron preparar los expedientes (${error?.code || 'error-desconocido'}).`,
+                  'error'
+                );
+              });
+          }
           updateFirebaseStatusUI(
             state.firebase.connected,
             state.firebase.app?.options.projectId,
@@ -472,6 +500,39 @@ import {
         'ultimaAtencionAsesores',
         studentCode
       );
+    }
+
+    function getStudentTimelineCollectionRef(studentCode) {
+      return collection(
+        state.firebase.db,
+        'artifacts',
+        appId,
+        'public',
+        'data',
+        'expedientes',
+        studentCode,
+        'atenciones'
+      );
+    }
+
+    function getStudentTimelineRecordRef(studentCode, recordId) {
+      return doc(getStudentTimelineCollectionRef(studentCode), recordId);
+    }
+
+    function createStudentTimelineRecordData(record) {
+      return {
+        registro: String(record.registro || '').trim(),
+        asesor: record.asesor || 'Oscar Vargas',
+        asesorUid: record.asesorUid || '',
+        fecha: record.fecha || getTodayISO(),
+        tramites: record.tramites && typeof record.tramites === 'object' && !Array.isArray(record.tramites)
+          ? record.tramites
+          : {},
+        observaciones: typeof record.observaciones === 'string' ? record.observaciones : '',
+        canalAtencion: record.canalAtencion === 'wati' ? 'wati' : 'plataforma',
+        createdAt: Number.isFinite(record.createdAt) ? record.createdAt : 0,
+        createdAtServer: record.createdAtServer || null
+      };
     }
 
     function createAdvisorAttendanceSummaryData(studentCode, record) {
@@ -597,6 +658,58 @@ import {
 
       return { updatedCount, failedCount };
     }
+
+    async function backfillStudentTimeline() {
+      const recordsRef = collection(state.firebase.db, 'artifacts', appId, 'public', 'data', 'atenciones');
+      let cursor = null;
+      let updatedCount = 0;
+      let failedCount = 0;
+
+      while (true) {
+        const pageQuery = cursor
+          ? query(recordsRef, orderBy(documentId()), startAfter(cursor), limit(400))
+          : query(recordsRef, orderBy(documentId()), limit(400));
+        const page = await getDocs(pageQuery);
+        if (page.empty) break;
+
+        const projections = [];
+        page.forEach((recordSnapshot) => {
+          const record = mapFirestoreRecord(recordSnapshot);
+          if (isValidStudentCode(record.registro)) {
+            projections.push({
+              ref: getStudentTimelineRecordRef(record.registro, record.id),
+              data: createStudentTimelineRecordData(record)
+            });
+          }
+        });
+
+        if (projections.length > 0) {
+          const batch = writeBatch(state.firebase.db);
+          projections.forEach(({ ref, data }) => batch.set(ref, data));
+          try {
+            await batch.commit();
+            updatedCount += projections.length;
+          } catch (batchError) {
+            console.error('Falló un lote de expedientes; se intentará guardar registro por registro:', batchError);
+            for (const { ref, data } of projections) {
+              try {
+                await setDoc(ref, data);
+                updatedCount += 1;
+              } catch (error) {
+                failedCount += 1;
+                console.error(`No se pudo migrar la atención ${ref.id} al expediente:`, error);
+              }
+            }
+          }
+        }
+
+        cursor = page.docs[page.docs.length - 1];
+        if (page.size < 400) break;
+      }
+
+      return { updatedCount, failedCount };
+    }
+
     function updateFirebaseStatusUI(isConnected, projectId = '', isReady = false) {
       const loginDot = document.getElementById('login-fb-dot');
       const loginText = document.getElementById('login-fb-text');
@@ -733,6 +846,7 @@ import {
       updateChannelModeUI();
       updateReportAdvisorsHeading();
       state.firebase.summaryBackfillStarted = false;
+      state.firebase.timelineBackfillStarted = false;
       document.getElementById('login-screen').classList.add('hidden');
       const appShell = document.getElementById('app-shell');
       appShell.classList.remove('hidden');
@@ -822,6 +936,7 @@ import {
           state.latestAttendanceLookup = { key: '', promise: null };
           state.latestAttendanceRequestId += 1;
           state.firebase.summaryBackfillStarted = false;
+      state.firebase.timelineBackfillStarted = false;
           document.getElementById('app-shell').classList.add('hidden');
           document.getElementById('app-shell').classList.remove('flex');
           document.getElementById('login-screen').classList.remove('hidden');
@@ -1433,6 +1548,10 @@ import {
         const recordRef = doc(colRef);
         const batch = writeBatch(state.firebase.db);
         batch.set(recordRef, newPayload);
+        batch.set(
+          getStudentTimelineRecordRef(registro, recordRef.id),
+          createStudentTimelineRecordData({ ...newPayload, id: recordRef.id })
+        );
        batch.set(
       getAdvisorLatestAttendanceSummaryRef(registro),
       createAdvisorAttendanceSummaryData(registro, {
@@ -2142,7 +2261,16 @@ return state.records.filter((r) => {
           const updates = canEditStudentCode
             ? { registro, fecha, mesAnio, canalAtencion, tramites, congelamientoDetalle, observaciones }
             : { canalAtencion, tramites, congelamientoDetalle, observaciones };
-          await updateDoc(docRef, updates);
+          const batch = writeBatch(state.firebase.db);
+          batch.update(docRef, updates);
+          if (canEditStudentCode && existingRecord.registro !== registro) {
+            batch.delete(getStudentTimelineRecordRef(existingRecord.registro, id));
+          }
+          batch.set(
+            getStudentTimelineRecordRef(registro, id),
+            createStudentTimelineRecordData({ ...existingRecord, ...updates, id })
+          );
+          await batch.commit();
        } catch (err) {
   console.error('Error actualizando en Firestore:', err);
 
@@ -2185,7 +2313,10 @@ return state.records.filter((r) => {
           if (state.firebase.db && state.firebase.auth?.currentUser && !String(id).startsWith('local_')) {
             try {
               const docRef = doc(state.firebase.db, 'artifacts', appId, 'public', 'data', 'atenciones', id);
-              await deleteDoc(docRef);
+              const batch = writeBatch(state.firebase.db);
+              batch.delete(docRef);
+              batch.delete(getStudentTimelineRecordRef(registroCode, id));
+              await batch.commit();
               state.records = state.records.filter((r) => r.id !== id);
               refreshAllViews();
               showToast(`Registro ${registroCode} eliminado correctamente.`, 'success');
@@ -2278,9 +2409,8 @@ return state.records.filter((r) => {
       // 2. Consultar directamente en Firestore todas las atenciones globales de este estudiante
       if (state.firebase.db && state.firebase.auth?.currentUser) {
         try {
-          const recordsRef = collection(state.firebase.db, 'artifacts', appId, 'public', 'data', 'atenciones');
-          const q = query(recordsRef, where('registro', '==', String(studentCode).trim()), limit(50));
-          const snap = await getDocs(q);
+          const timelineRef = getStudentTimelineCollectionRef(String(studentCode).trim());
+          const snap = await getDocs(timelineRef);
 
           snap.forEach((docSnap) => {
             if (!timelineMap.has(docSnap.id)) {
@@ -2294,6 +2424,7 @@ return state.records.filter((r) => {
           }
         } catch (err) {
           console.error('Error al sincronizar el expediente global del estudiante:', err);
+          showToast('No se pudo cargar el expediente (' + (err?.code || 'error-desconocido') + ').', 'error');
         }
       }
     };
@@ -3758,10 +3889,18 @@ return state.records.filter((r) => {
         const userRecsSnap = await getDocs(query(recordsRef, where('asesorUid', '==', uid)));
         const docsToUpdate = userRecsSnap.docs.filter((d) => (d.data().asesor || '').trim() !== nombre);
 
-        for (let i = 0; i < docsToUpdate.length; i += 450) {
+        for (let i = 0; i < docsToUpdate.length; i += 200) {
           const batch = writeBatch(state.firebase.db);
-          docsToUpdate.slice(i, i + 450).forEach((d) => {
+          docsToUpdate.slice(i, i + 200).forEach((d) => {
+            const record = d.data();
             batch.update(d.ref, { asesor: nombre });
+            const studentCode = String(record.registro || '').trim();
+            if (isValidStudentCode(studentCode)) {
+              batch.set(
+                getStudentTimelineRecordRef(studentCode, d.id),
+                createStudentTimelineRecordData({ ...record, asesor: nombre, id: d.id })
+              );
+            }
           });
           await batch.commit();
         }

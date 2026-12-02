@@ -75,6 +75,48 @@ service cloud.firestore {
         );
     }
 
+    function attendanceRecordPath(appId, recordId) {
+      return /databases/$(database)/documents/artifacts/$(appId)/public/data/atenciones/$(recordId);
+    }
+
+    function validStudentTimelineRecord(studentCode) {
+      return validStudentCode(studentCode)
+        && request.resource.data.keys().hasAll([
+          'registro', 'asesor', 'asesorUid', 'fecha', 'tramites',
+          'observaciones', 'canalAtencion', 'createdAt', 'createdAtServer'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'registro', 'asesor', 'asesorUid', 'fecha', 'tramites',
+          'observaciones', 'canalAtencion', 'createdAt', 'createdAtServer'
+        ])
+        && request.resource.data.registro == studentCode
+        && request.resource.data.asesor is string
+        && request.resource.data.asesorUid is string
+        && request.resource.data.fecha is string
+        && request.resource.data.tramites is map
+        && request.resource.data.observaciones is string
+        && validAttendanceChannel(request.resource.data.canalAtencion)
+        && request.resource.data.createdAt is number
+        && (
+          request.resource.data.createdAtServer == null
+          || request.resource.data.createdAtServer is timestamp
+        );
+    }
+
+    function studentTimelineMatchesAttendance(appId, studentCode, recordId) {
+      let sourcePath = attendanceRecordPath(appId, recordId);
+      let source = getAfter(sourcePath).data;
+      return existsAfter(sourcePath)
+        && source.registro == studentCode
+        && source.asesor == request.resource.data.asesor
+        && source.asesorUid == request.resource.data.asesorUid
+        && source.fecha == request.resource.data.fecha
+        && source.tramites == request.resource.data.tramites
+        && source.observaciones == request.resource.data.observaciones
+        && source.canalAtencion == request.resource.data.canalAtencion
+        && source.createdAt == request.resource.data.createdAt
+        && source.createdAtServer == request.resource.data.createdAtServer;
+    }
     function validStudentCode(studentCode) {
       return studentCode is string
         && studentCode.matches('^([0-9]{4,6}|[0-9]{5}A)$');
@@ -189,6 +231,20 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    match /artifacts/{appId}/public/data/expedientes/{studentCode}/atenciones/{recordId} {
+      allow read: if validStudentCode(studentCode) && (isAdmin() || isAnyAdvisor());
+
+      allow create, update: if validStudentTimelineRecord(studentCode)
+        && (
+          isAdmin()
+          || (
+            isAnyAdvisor()
+            && studentTimelineMatchesAttendance(appId, studentCode, recordId)
+          )
+        );
+
+      allow delete: if isAdmin();
+    }
     match /artifacts/{appId}/public/data/ultimaAtencionAsesores/{studentCode} {
       allow get: if validStudentCode(studentCode) && (isAdmin() || isAnyAdvisor());
       allow list: if isAdmin();
