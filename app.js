@@ -497,8 +497,8 @@ import {
     }
 
     function hasCompleteAttendanceDetails(record) {
-      return PROCEDURES.some((procedure) => Boolean(record.tramites?.[procedure.key]))
-        && typeof record.observaciones === 'string'
+      return PROCEDURES.some((procedure) => Boolean(record?.tramites?.[procedure.key]))
+        && typeof record?.observaciones === 'string'
         && record.observaciones.trim().length > 0;
     }
 
@@ -1044,24 +1044,86 @@ import {
       const cachedLookup = state.latestAttendanceLookup;
       if (cachedLookup.key === studentCode && cachedLookup.promise) return cachedLookup.promise;
 
-      const promise = getDoc(getAdvisorLatestAttendanceSummaryRef(studentCode))
-        .then((snapshot) => {
-          if (!snapshot.exists()) return { found: false };
+      const promise = (async () => {
+        let globalSummary = null;
+        let summaryReadError = null;
+        try {
+          const snapshot = await getDoc(getAdvisorLatestAttendanceSummaryRef(studentCode));
+          if (snapshot.exists()) {
+            const raw = snapshot.data();
+            globalSummary = {
+              found: true,
+              recordId: raw.recordId || '',
+              fecha: raw.fecha,
+              asesor: raw.asesor,
+              canalAtencion: raw.canalAtencion || '',
+              tramites: raw.tramites || {},
+              observaciones: raw.observaciones || '',
+              createdAtMillis: raw.createdAtServer?.toMillis?.() ?? null
+            };
+          }
+        } catch (error) {
+          summaryReadError = error;
+          console.error('No se pudo leer el resumen global de última atención:', error);
+        }
 
-          const raw = snapshot.data();
-          const data = {
-            found: true,
-            recordId: raw.recordId || '',
-            fecha: raw.fecha,
-            asesor: raw.asesor,
-            canalAtencion: raw.canalAtencion || '',
-            tramites: raw.tramites || {},
-            observaciones: raw.observaciones || '',
-            createdAtMillis: raw.createdAtServer?.toMillis?.() ?? null
-          };
-          state.studentSummaryCache.set(studentCode, { data, cachedAt: Date.now() });
-          return data;
-        })
+        let advisorLatest = null;
+        if (state.currentUser && (isAdvisorRole() || state.currentUser.role === 'Administrador')) {
+          try {
+            const recordsRef = collection(
+              state.firebase.db,
+              'artifacts',
+              appId,
+              'public',
+              'data',
+              'atenciones'
+            );
+            const advisorRecordsQuery = query(
+              recordsRef,
+              where('asesorUid', '==', state.currentUser.uid),
+              where('registro', '==', studentCode)
+            );
+            const recordsSnapshot = await getDocs(advisorRecordsQuery);
+            recordsSnapshot.forEach((recordSnapshot) => {
+              const record = mapFirestoreRecord(recordSnapshot);
+              const timestamp = getAttendanceTimestampMillis(record);
+              if (!advisorLatest || timestamp > advisorLatest.createdAtMillis) {
+                advisorLatest = {
+                  found: true,
+                  recordId: record.id,
+                  fecha: record.fecha,
+                  asesor: record.asesor,
+                  canalAtencion: record.canalAtencion || '',
+                  tramites: record.tramites || {},
+                  observaciones: record.observaciones || '',
+                  createdAtMillis: timestamp
+                };
+              }
+            });
+          } catch (error) {
+            console.error('No se pudieron consultar las atenciones anteriores del asesor:', error);
+            if (!globalSummary) throw error;
+          }
+        }
+
+        const summaryTimestamp = globalSummary?.createdAtMillis
+          ?? (globalSummary ? getAttendanceTimestampMillis(globalSummary) : 0);
+        const advisorHasBetterDetails = advisorLatest
+          && advisorLatest.createdAtMillis === summaryTimestamp
+          && !hasCompleteAttendanceDetails(globalSummary)
+          && hasCompleteAttendanceDetails(advisorLatest);
+        const latest = advisorLatest && (
+          advisorLatest.createdAtMillis > summaryTimestamp
+          || advisorHasBetterDetails
+        )
+          ? advisorLatest
+          : globalSummary;
+
+        if (!latest && summaryReadError) throw summaryReadError;
+        const result = latest || { found: false };
+        state.studentSummaryCache.set(studentCode, { data: result, cachedAt: Date.now() });
+        return result;
+      })()
         .finally(() => {
           if (state.latestAttendanceLookup.promise === promise) {
             state.latestAttendanceLookup = { key: '', promise: null };
@@ -1070,7 +1132,8 @@ import {
       state.latestAttendanceLookup = { key: studentCode, promise };
       return promise;
     }
-   function buildDetailedAttendanceCard({ headingText, fecha, createdAtMillis, asesor, canalAtencion, tramites, observaciones }) {
+
+    function buildDetailedAttendanceCard({ headingText, fecha, createdAtMillis, asesor, canalAtencion, tramites, observaciones }) {
       const attendanceTime = formatTimeDisplay(createdAtMillis);
       const attendanceProcedures = PROCEDURES
         .filter((procedure) => tramites?.[procedure.key])
