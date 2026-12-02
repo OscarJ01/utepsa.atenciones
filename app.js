@@ -2342,7 +2342,7 @@ return state.records.filter((r) => {
       const platVisits = studentRecords.length - watiVisits;
 
       document.getElementById('timeline-modal-summary').innerHTML = `
-        <span>${studentRecords.length} atención(es) en historial SAE · ${totalProcedures} trámite(s)</span>
+        <span>${studentRecords.length} atención(es) en los últimos 12 meses · ${totalProcedures} trámite(s)</span>
         <span class="text-slate-500">${platVisits} Plataforma · ${watiVisits} WATI</span>
       `;
 
@@ -2390,6 +2390,12 @@ return state.records.filter((r) => {
    window.openStudentTimelineModal = async function (studentCode) {
       if (!studentCode) return;
 
+      const cutoffDate = new Date();
+      cutoffDate.setFullYear(cutoffDate.getFullYear() - 1);
+      const cutoffISO = `${cutoffDate.getFullYear()}-${String(cutoffDate.getMonth() + 1).padStart(2, '0')}-${String(cutoffDate.getDate()).padStart(2, '0')}`;
+      const isWithinLast12Months = (record) => /^\d{4}-\d{2}-\d{2}$/.test(record.fecha || '')
+        && record.fecha >= cutoffISO;
+
       const sortRecords = (list) => list.sort((a, b) => {
         if (b.fecha !== a.fecha) return b.fecha.localeCompare(a.fecha);
         return (b.createdAt || 0) - (a.createdAt || 0);
@@ -2399,8 +2405,9 @@ return state.records.filter((r) => {
 
       // 1. Cargar las atenciones locales disponibles
       state.records
-        .filter((r) => String(r.registro).trim() === String(studentCode).trim())
-        .forEach((r) => timelineMap.set(r.id, r));
+        .filter((record) => String(record.registro).trim() === String(studentCode).trim())
+        .filter(isWithinLast12Months)
+        .forEach((record) => timelineMap.set(record.id, record));
 
       document.getElementById('timeline-modal-title').textContent = `Estudiante: ${studentCode}`;
       renderStudentTimelineCards(studentCode, sortRecords(Array.from(timelineMap.values())));
@@ -2413,8 +2420,9 @@ return state.records.filter((r) => {
           const snap = await getDocs(timelineRef);
 
           snap.forEach((docSnap) => {
-            if (!timelineMap.has(docSnap.id)) {
-              timelineMap.set(docSnap.id, mapFirestoreRecord(docSnap));
+            const record = mapFirestoreRecord(docSnap);
+            if (isWithinLast12Months(record) && !timelineMap.has(docSnap.id)) {
+              timelineMap.set(docSnap.id, record);
             }
           });
 
