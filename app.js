@@ -326,7 +326,7 @@ import {
           ) {
             state.firebase.summaryBackfillStarted = true;
             backfillGlobalAttendanceSummaries()
-              .then((updatedCount) => {
+              .then(({ updatedCount, failedCount }) => {
                 if (updatedCount > 0) {
                   state.studentSummaryCache.clear();
                   state.latestAttendanceLookup = { key: '', promise: null };
@@ -336,13 +336,19 @@ import {
                     const matches = state.records.filter((record) => record.registro === currentCode);
                     showLatestStudentAttendance(currentCode, matches, requestId);
                   }
+                }
+                if (failedCount > 0) {
+                  showToast(`Se recuperaron ${updatedCount} resúmenes; ${failedCount} no pudieron completarse. Revise permisos de Firestore.`, 'error');
+                } else if (updatedCount > 0) {
                   showToast('Se preparó el historial global de últimas atenciones.', 'success');
                 }
               })
               .catch((error) => {
                 console.error('Error preparando resúmenes globales de última atención:', error);
-                state.firebase.summaryBackfillStarted = false;
-                showToast('No se pudieron preparar los resúmenes globales de última atención.', 'error');
+                showToast(
+                  `No se pudieron leer los resúmenes globales (${error?.code || 'error-desconocido'}). Verifique permisos de Firestore.`,
+                  'error'
+                );
               });
           }
 
@@ -507,6 +513,7 @@ import {
       );
       const summariesSnapshot = await getDocs(summariesRef);
       const latestByStudent = new Map();
+      let failedCount = 0;
 
       summariesSnapshot.forEach((summarySnapshot) => {
         const summary = summarySnapshot.data();
@@ -530,47 +537,66 @@ import {
       for (let index = 0; index < latestEntries.length; index += 10) {
         const repairedSummaries = await Promise.all(
           latestEntries.slice(index, index + 10).map(async ([studentCode, latest]) => {
-            let attendanceRecord = null;
-            if (!hasCompleteAttendanceDetails(latest.data)) {
-              const attendanceRef = doc(
-                state.firebase.db,
-                'artifacts',
-                appId,
-                'public',
-                'data',
-                'atenciones',
-                latest.data.recordId
-              );
-              const attendanceSnapshot = await getDoc(attendanceRef);
-              if (attendanceSnapshot.exists()) attendanceRecord = attendanceSnapshot.data();
+            try {
+              let attendanceRecord = null;
+              if (!hasCompleteAttendanceDetails(latest.data)) {
+                const attendanceRef = doc(
+                  state.firebase.db,
+                  'artifacts',
+                  appId,
+                  'public',
+                  'data',
+                  'atenciones',
+                  latest.data.recordId
+                );
+                const attendanceSnapshot = await getDoc(attendanceRef);
+                if (attendanceSnapshot.exists()) attendanceRecord = attendanceSnapshot.data();
+              }
+
+              if (latest.id === studentCode && !attendanceRecord) return null;
+
+              return {
+                ref: getAdvisorLatestAttendanceSummaryRef(studentCode),
+                data: createAdvisorAttendanceSummaryData(studentCode, {
+                  ...latest.data,
+                  ...(attendanceRecord || {}),
+                  id: latest.data.recordId
+                })
+              };
+            } catch (error) {
+              failedCount += 1;
+              console.error(`No se pudo recuperar el detalle de la atención ${studentCode}:`, error);
+              return null;
             }
-
-            if (latest.id === studentCode && !attendanceRecord) return null;
-
-            return {
-              ref: getAdvisorLatestAttendanceSummaryRef(studentCode),
-              data: createAdvisorAttendanceSummaryData(studentCode, {
-                ...latest.data,
-                ...(attendanceRecord || {}),
-                id: latest.data.recordId
-              })
-            };
           })
         );
         summariesToWrite.push(...repairedSummaries.filter(Boolean));
       }
 
+      let updatedCount = 0;
       for (let index = 0; index < summariesToWrite.length; index += 450) {
+        const batchItems = summariesToWrite.slice(index, index + 450);
         const batch = writeBatch(state.firebase.db);
-        summariesToWrite.slice(index, index + 450).forEach(({ ref, data }) => {
-          batch.set(ref, data);
-        });
-        await batch.commit();
+        batchItems.forEach(({ ref, data }) => batch.set(ref, data));
+        try {
+          await batch.commit();
+          updatedCount += batchItems.length;
+        } catch (batchError) {
+          console.error('Falló un lote de resúmenes; se intentará guardar registro por registro:', batchError);
+          for (const { ref, data } of batchItems) {
+            try {
+              await setDoc(ref, data);
+              updatedCount += 1;
+            } catch (error) {
+              failedCount += 1;
+              console.error(`No se pudo actualizar el resumen ${ref.id}:`, error);
+            }
+          }
+        }
       }
 
-      return summariesToWrite.length;
+      return { updatedCount, failedCount };
     }
-
     function updateFirebaseStatusUI(isConnected, projectId = '', isReady = false) {
       const loginDot = document.getElementById('login-fb-dot');
       const loginText = document.getElementById('login-fb-text');
