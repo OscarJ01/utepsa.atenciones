@@ -328,6 +328,14 @@ import {
             backfillGlobalAttendanceSummaries()
               .then((updatedCount) => {
                 if (updatedCount > 0) {
+                  state.studentSummaryCache.clear();
+                  state.latestAttendanceLookup = { key: '', promise: null };
+                  const currentCode = document.getElementById('entry-registro').value.trim();
+                  if (state.currentUser && isValidStudentCode(currentCode)) {
+                    const requestId = ++state.latestAttendanceRequestId;
+                    const matches = state.records.filter((record) => record.registro === currentCode);
+                    showLatestStudentAttendance(currentCode, matches, requestId);
+                  }
                   showToast('Se preparó el historial global de últimas atenciones.', 'success');
                 }
               })
@@ -460,17 +468,32 @@ import {
       );
     }
 
- function createAdvisorAttendanceSummaryData(studentCode, record) {
-      return {
+    function createAdvisorAttendanceSummaryData(studentCode, record) {
+      const summary = {
         registro: studentCode,
         asesor: record.asesor,
-        canalAtencion: record.canalAtencion === 'wati' ? 'wati' : 'plataforma',
         fecha: record.fecha,
-        tramites: record.tramites || {},
-        observaciones: record.observaciones || 'INFORMACION',
         createdAtServer: record.createdAtServer || toAttendanceTimestamp(record),
         recordId: record.id
       };
+
+      if (record.canalAtencion === 'wati' || record.canalAtencion === 'plataforma') {
+        summary.canalAtencion = record.canalAtencion;
+      }
+      if (record.tramites && typeof record.tramites === 'object' && !Array.isArray(record.tramites)) {
+        summary.tramites = record.tramites;
+      }
+      if (typeof record.observaciones === 'string') {
+        summary.observaciones = record.observaciones;
+      }
+
+      return summary;
+    }
+
+    function hasCompleteAttendanceDetails(record) {
+      return PROCEDURES.some((procedure) => Boolean(record.tramites?.[procedure.key]))
+        && typeof record.observaciones === 'string'
+        && record.observaciones.trim().length > 0;
     }
 
     async function backfillGlobalAttendanceSummaries() {
@@ -503,16 +526,39 @@ import {
       });
 
       const summariesToWrite = [];
-      latestByStudent.forEach((latest, studentCode) => {
-        if (latest.id === studentCode) return;
-        summariesToWrite.push({
-          ref: getAdvisorLatestAttendanceSummaryRef(studentCode),
-          data: createAdvisorAttendanceSummaryData(studentCode, {
-            ...latest.data,
-            id: latest.data.recordId
+      const latestEntries = Array.from(latestByStudent.entries());
+      for (let index = 0; index < latestEntries.length; index += 10) {
+        const repairedSummaries = await Promise.all(
+          latestEntries.slice(index, index + 10).map(async ([studentCode, latest]) => {
+            let attendanceRecord = null;
+            if (!hasCompleteAttendanceDetails(latest.data)) {
+              const attendanceRef = doc(
+                state.firebase.db,
+                'artifacts',
+                appId,
+                'public',
+                'data',
+                'atenciones',
+                latest.data.recordId
+              );
+              const attendanceSnapshot = await getDoc(attendanceRef);
+              if (attendanceSnapshot.exists()) attendanceRecord = attendanceSnapshot.data();
+            }
+
+            if (latest.id === studentCode && !attendanceRecord) return null;
+
+            return {
+              ref: getAdvisorLatestAttendanceSummaryRef(studentCode),
+              data: createAdvisorAttendanceSummaryData(studentCode, {
+                ...latest.data,
+                ...(attendanceRecord || {}),
+                id: latest.data.recordId
+              })
+            };
           })
-        });
-      });
+        );
+        summariesToWrite.push(...repairedSummaries.filter(Boolean));
+      }
 
       for (let index = 0; index < summariesToWrite.length; index += 450) {
         const batch = writeBatch(state.firebase.db);
