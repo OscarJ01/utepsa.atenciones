@@ -463,7 +463,9 @@ import {
 
         state.records = merged;
         missing.forEach((ym) => state.loadedMonths.add(ym));
-        document.getElementById('nav-count-badge').textContent = state.records.length.toLocaleString('es-BO');
+        const historyCount = state.records.length.toLocaleString('es-BO');
+        document.getElementById('nav-count-badge').textContent = historyCount;
+        document.getElementById('sidebar-history-count').textContent = historyCount;
         populateDynamicFilters();
         return true;
       } catch (err) {
@@ -862,6 +864,9 @@ import {
         .join('')
         .toUpperCase();
       document.getElementById('user-avatar-initials').textContent = initials || 'US';
+      document.getElementById('sidebar-user-name').textContent = user.name;
+      document.getElementById('sidebar-user-role').textContent = `${user.role} SAE`;
+      document.getElementById('sidebar-user-initials').textContent = initials || 'US';
 
       // Inicializar fecha por defecto hoy
       const today = getTodayISO();
@@ -877,6 +882,7 @@ import {
 
       const isAdminUser = user.role === 'Administrador';
       document.getElementById('nav-tab-asesores')?.classList.toggle('hidden', !isAdminUser);
+      document.getElementById('sidebar-tab-asesores')?.classList.toggle('hidden', !isAdminUser);
       const mobAsesoresBtn = document.getElementById('mob-tab-asesores');
       const mobNavGrid = document.getElementById('mob-nav-grid');
       if (mobAsesoresBtn) mobAsesoresBtn.classList.toggle('hidden', !isAdminUser);
@@ -988,7 +994,67 @@ import {
         renderTodayFeed();
         document.getElementById('entry-registro')?.focus();
       }
+
+      document.querySelectorAll('[data-sidebar-tab]').forEach((button) => {
+        const isActive = button.dataset.sidebarTab === tabName;
+        button.classList.toggle('is-active', isActive);
+        if (isActive) button.setAttribute('aria-current', 'page');
+        else button.removeAttribute('aria-current');
+      });
+      window.closeSidebarMenu();
     };
+
+    function setSidebarMenuOpen(isOpen) {
+      const menu = document.getElementById('sae-side-menu');
+      const backdrop = document.getElementById('sae-sidebar-backdrop');
+      const trigger = document.getElementById('sidebar-menu-trigger');
+      const closeButton = document.getElementById('sidebar-menu-close');
+      if (!menu || !backdrop || !trigger) return;
+
+      menu.classList.toggle('is-open', isOpen);
+      backdrop.classList.toggle('is-visible', isOpen);
+      menu.setAttribute('aria-hidden', String(!isOpen));
+      backdrop.setAttribute('aria-hidden', String(!isOpen));
+      trigger.setAttribute('aria-expanded', String(isOpen));
+      trigger.setAttribute('aria-label', isOpen ? 'Cerrar menú de navegación' : 'Abrir menú de navegación');
+      document.body.classList.toggle('sae-sidebar-open', isOpen);
+
+      if (isOpen) closeButton?.focus();
+      else trigger.focus();
+    }
+
+    window.toggleSidebarMenu = function () {
+      const menu = document.getElementById('sae-side-menu');
+      setSidebarMenuOpen(!menu?.classList.contains('is-open'));
+    };
+
+    window.closeSidebarMenu = function () {
+      const menu = document.getElementById('sae-side-menu');
+      if (menu?.classList.contains('is-open')) setSidebarMenuOpen(false);
+    };
+
+    document.addEventListener('keydown', (event) => {
+      const menu = document.getElementById('sae-side-menu');
+      if (!menu?.classList.contains('is-open')) return;
+      if (event.key === 'Escape') {
+        window.closeSidebarMenu();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+
+      const focusable = Array.from(menu.querySelectorAll('a[href], button:not([disabled])'))
+        .filter((element) => element.getClientRects().length > 0);
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    });
 
     function updateChannelModeUI() {
       const control = document.getElementById('channel-mode-control');
@@ -3633,7 +3699,9 @@ return state.records.filter((r) => {
     // 12. SINCRONIZACIÓN DE SELECTORES Y PRECARGA DE MUESTRA
     // =========================================================================
     function refreshAllViews() {
-      document.getElementById('nav-count-badge').textContent = state.records.length.toLocaleString('es-BO');
+      const historyCount = state.records.length.toLocaleString('es-BO');
+      document.getElementById('nav-count-badge').textContent = historyCount;
+      document.getElementById('sidebar-history-count').textContent = historyCount;
       populateDynamicFilters();
       renderTodayFeed();
       if (state.activeTab === 'historial') renderHistoryTable();

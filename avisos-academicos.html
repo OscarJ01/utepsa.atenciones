@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#c8102e" />
+  <title>Avisos Académicos | UTEPSA SAE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Inter, Arial, sans-serif;
+      color: #172033;
+      background: #f5f7fb;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; background: #f5f7fb; }
+    button, input, select, textarea { font: inherit; }
+    button, a, select { -webkit-tap-highlight-color: transparent; }
+    button { cursor: pointer; }
+    .topbar { background: white; border-bottom: 1px solid #e4e9f1; }
+    .topbar-inner { max-width: 1320px; margin: auto; min-height: 72px; padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+    .brand { display: flex; align-items: center; gap: 11px; color: inherit; text-decoration: none; }
+    .brand img { width: 42px; height: 42px; object-fit: contain; }
+    .brand-name { font-weight: 900; font-size: 19px; line-height: 1; letter-spacing: -.04em; }
+    .brand-subtitle { margin-top: 5px; font-size: 10px; font-weight: 700; color: #7c8799; letter-spacing: .04em; }
+    .top-actions { display: flex; align-items: center; gap: 9px; }
+    .pill { display: inline-flex; align-items: center; gap: 7px; padding: 8px 11px; border: 1px solid #e3e8ef; border-radius: 999px; background: #fff; color: #475569; font-size: 11px; font-weight: 800; white-space: nowrap; }
+    .pill select { border: 0; outline: 0; color: #334155; background: transparent; font-size: 11px; font-weight: 800; }
+    .demo-pill { background: #fff7ed; color: #b45309; border-color: #fed7aa; }
+    .main { max-width: 1240px; margin: auto; padding: 30px 24px 60px; }
+    .hero { position: relative; overflow: hidden; border-radius: 25px; padding: 30px 34px; color: white; background: linear-gradient(112deg, #c8102e 0%, #ae0c27 62%, #81091d 100%); box-shadow: 0 16px 35px rgba(151, 15, 42, .16); }
+    .hero::after { content: ""; position: absolute; width: 270px; height: 270px; right: -80px; top: -110px; border: 35px solid rgba(255,255,255,.07); border-radius: 50%; }
+    .hero-content { position: relative; z-index: 1; max-width: 760px; }
+    .eyebrow { font-size: 10px; text-transform: uppercase; letter-spacing: .16em; font-weight: 900; color: #ffe2e7; }
+    h1 { margin: 9px 0 8px; font-size: clamp(24px, 3vw, 34px); line-height: 1.15; letter-spacing: -.04em; }
+    .hero p { margin: 0; max-width: 680px; color: #ffe7eb; font-size: 13px; line-height: 1.7; }
+    .hero-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 21px; }
+    .button { border: 0; border-radius: 11px; padding: 10px 15px; font-size: 12px; font-weight: 850; transition: transform .15s, box-shadow .15s, background .15s; }
+    .button:hover { transform: translateY(-1px); }
+    .button-white { color: #b50e2b; background: white; box-shadow: 0 5px 14px rgba(49, 5, 15, .16); }
+    .button-white:hover { background: #fff3f5; }
+    .button-quiet { color: white; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.24); }
+    .button-primary { color: white; background: #c8102e; }
+    .button-primary:hover { background: #a90d27; }
+    .button-dark { color: white; background: #172033; }
+    .button-light { color: #334155; background: #eef2f7; }
+    .button:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+    .demo-note { display: flex; align-items: flex-start; gap: 10px; margin: 16px 0 22px; padding: 12px 14px; border: 1px solid #fde68a; border-radius: 13px; background: #fffbeb; color: #854d0e; font-size: 11px; line-height: 1.55; }
+    .demo-note strong { display: block; margin-bottom: 2px; }
+    .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px; margin: 18px 0 22px; }
+    .stat { min-height: 99px; padding: 17px; border: 1px solid #e4e9f1; border-radius: 17px; background: white; box-shadow: 0 3px 8px rgba(23, 32, 51, .025); }
+    .stat-label { color: #7b8799; font-size: 10px; font-weight: 850; text-transform: uppercase; letter-spacing: .07em; }
+    .stat-value { display: flex; align-items: baseline; gap: 7px; margin-top: 8px; font-size: 26px; font-weight: 900; letter-spacing: -.04em; }
+    .stat-hint { color: #94a3b8; font-size: 10px; font-weight: 650; }
+    .stat-dot { width: 8px; height: 8px; display: inline-block; border-radius: 50%; margin-right: 5px; }
+    .section-nav { display: flex; gap: 5px; padding: 5px; margin-bottom: 17px; border: 1px solid #e4e9f1; border-radius: 13px; background: white; width: fit-content; }
+    .section-tab { border: 0; padding: 9px 15px; color: #64748b; background: transparent; border-radius: 9px; font-size: 11px; font-weight: 850; }
+    .section-tab.active { color: #c8102e; background: #fff0f2; }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+    .toolbar h2 { margin: 0; font-size: 18px; font-weight: 900; letter-spacing: -.03em; }
+    .toolbar p { margin: 4px 0 0; color: #7b8799; font-size: 11px; }
+    .toolbar-actions { display: flex; align-items: center; gap: 8px; }
+    .search, .filter, .field { min-height: 39px; border: 1px solid #dfe5ed; border-radius: 10px; background: white; color: #334155; outline: none; }
+    .search { width: min(290px, 40vw); padding: 0 12px; font-size: 11px; }
+    .filter { padding: 0 10px; font-size: 11px; font-weight: 700; }
+    .search:focus, .filter:focus, .field:focus { border-color: #dc8797; box-shadow: 0 0 0 3px rgba(200, 16, 46, .08); }
+    .feed { display: grid; gap: 12px; }
+    .notice { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 15px; padding: 18px; border: 1px solid #e4e9f1; border-radius: 17px; background: white; box-shadow: 0 3px 8px rgba(23, 32, 51, .025); }
+    .notice-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 13px; font-size: 17px; font-weight: 900; }
+    .icon-close { color: #b42336; background: #fff0f2; }
+    .icon-open { color: #047857; background: #ecfdf5; }
+    .icon-merge { color: #6d28d9; background: #f5f3ff; }
+    .icon-reactivate { color: #b45309; background: #fff7ed; }
+    .notice-main { min-width: 0; }
+    .notice-meta { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .badge { display: inline-flex; align-items: center; border-radius: 999px; padding: 4px 8px; font-size: 9px; font-weight: 900; text-transform: uppercase; letter-spacing: .04em; }
+    .badge-close { color: #b42336; background: #fff0f2; }
+    .badge-open { color: #047857; background: #ecfdf5; }
+    .badge-merge { color: #6d28d9; background: #f5f3ff; }
+    .badge-reactivate { color: #b45309; background: #fff7ed; }
+    .badge-neutral { color: #64748b; background: #f1f5f9; }
+    .notice-title { margin: 8px 0 5px; color: #1e293b; font-size: 14px; font-weight: 900; letter-spacing: -.02em; }
+    .notice-description { margin: 0; color: #64748b; font-size: 11px; line-height: 1.55; }
+    .notice-course-preview { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 11px; }
+    .course-chip { padding: 5px 8px; border: 1px solid #e8edf3; border-radius: 7px; color: #475569; background: #f8fafc; font-size: 9px; font-weight: 800; }
+    .notice-footer { display: flex; align-items: center; gap: 11px; margin-top: 12px; color: #94a3b8; font-size: 10px; font-weight: 700; }
+    .notice-footer span { display: inline-flex; align-items: center; gap: 5px; }
+    .notice-action { align-self: center; white-space: nowrap; }
+    .empty { display: none; padding: 42px 18px; border: 1px dashed #d5dce7; border-radius: 16px; color: #64748b; background: white; text-align: center; font-size: 12px; }
+    .report-panel { padding: 20px; border: 1px solid #e4e9f1; border-radius: 18px; background: white; }
+    .report-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .report-head h2 { margin: 0; font-size: 18px; font-weight: 900; }
+    .report-head p { margin: 5px 0 0; color: #7b8799; font-size: 11px; }
+    .report-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 18px 0; }
+    .report-card { padding: 13px; border: 1px solid #edf0f5; border-radius: 12px; background: #fbfcfe; }
+    .report-card strong { display: block; margin-top: 5px; font-size: 22px; }
+    .report-card span { color: #7b8799; font-size: 10px; font-weight: 800; }
+    .report-subsection { margin-top: 24px; padding-top: 20px; border-top: 1px solid #e8edf3; }
+    .report-subsection-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    .report-subsection-head h3 { margin: 0; font-size: 14px; font-weight: 900; }
+    .report-subsection-head p { margin: 4px 0 0; color: #7b8799; font-size: 10px; }
+    .report-subsection-actions { display: flex; align-items: center; gap: 8px; }
+    .student-report-table { min-width: 780px; }
+    .table-wrap { overflow-x: auto; border: 1px solid #e7ebf1; border-radius: 12px; }
+    table { width: 100%; border-collapse: collapse; min-width: 660px; text-align: left; }
+    th { padding: 11px 12px; color: white; background: #c8102e; font-size: 9px; text-transform: uppercase; letter-spacing: .04em; }
+    td { padding: 12px; border-bottom: 1px solid #edf0f5; color: #475569; font-size: 10px; }
+    tr:last-child td { border-bottom: 0; }
+    .field-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .field-wrap { display: flex; flex-direction: column; gap: 5px; }
+    .field-wrap label { color: #596579; font-size: 9px; font-weight: 850; text-transform: uppercase; letter-spacing: .04em; }
+    .field { width: 100%; padding: 9px 10px; font-size: 11px; }
+    .field.textarea { min-height: 72px; resize: vertical; }
+    .course-row { margin-top: 12px; padding: 13px; border: 1px solid #e5e9f0; border-radius: 13px; background: #fbfcfe; }
+    .student-row { margin-top: 10px; padding: 13px; border: 1px solid #e5e9f0; border-radius: 13px; background: #fbfcfe; }
+    .student-row .field-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .course-row-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .course-row-head strong { font-size: 11px; }
+    .remove-row { border: 0; color: #b42336; background: transparent; font-size: 10px; font-weight: 800; }
+    .form-section-title { margin: 19px 0 8px; font-size: 11px; font-weight: 900; color: #334155; }
+    .audience { display: flex; align-items: flex-start; gap: 9px; margin-top: 15px; padding: 11px; border-radius: 10px; background: #f8fafc; color: #475569; font-size: 10px; line-height: 1.5; }
+    .audience input { accent-color: #c8102e; margin-top: 2px; }
+    .form-help { margin: 0 0 10px; color: #7b8799; font-size: 10px; line-height: 1.5; }
+    dialog { width: min(780px, calc(100vw - 28px)); max-height: min(90vh, 880px); padding: 0; border: 0; border-radius: 18px; color: #172033; box-shadow: 0 24px 70px rgba(15, 23, 42, .28); }
+    dialog::backdrop { background: rgba(15, 23, 42, .58); backdrop-filter: blur(3px); }
+    .dialog-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 18px 21px; color: white; background: #c8102e; }
+    .dialog-head h2 { margin: 4px 0 0; font-size: 17px; font-weight: 900; }
+    .dialog-head p { margin: 0; color: #ffe2e7; font-size: 9px; font-weight: 850; letter-spacing: .1em; text-transform: uppercase; }
+    .icon-button { width: 31px; height: 31px; border: 0; border-radius: 9px; color: white; background: rgba(255,255,255,.17); font-size: 18px; }
+    .dialog-body { max-height: calc(90vh - 135px); overflow-y: auto; padding: 19px 21px; }
+    .dialog-footer { display: flex; justify-content: flex-end; gap: 8px; padding: 13px 21px; border-top: 1px solid #e8edf3; background: #f8fafc; }
+    .detail-meta { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; margin-bottom: 15px; }
+    .detail-meta div { padding: 10px; border-radius: 10px; background: #f8fafc; }
+    .detail-meta span { display: block; margin-bottom: 4px; color: #94a3b8; font-size: 8px; font-weight: 900; text-transform: uppercase; }
+    .detail-meta strong { color: #334155; font-size: 10px; }
+    .toast { position: fixed; right: 18px; bottom: 18px; z-index: 10; max-width: min(370px, calc(100vw - 36px)); padding: 12px 15px; border-radius: 11px; color: white; background: #172033; box-shadow: 0 10px 28px rgba(15,23,42,.22); font-size: 11px; font-weight: 750; opacity: 0; transform: translateY(10px); pointer-events: none; transition: .2s ease; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .hidden { display: none !important; }
+    @media (max-width: 760px) {
+      .topbar-inner { padding: 11px 15px; }
+      .brand img { width: 36px; height: 36px; }
+      .brand-name { font-size: 16px; }
+      .brand-subtitle { font-size: 8px; }
+      .top-actions { gap: 5px; }
+      .top-actions .pill { padding: 7px 8px; font-size: 9px; }
+      .top-actions .pill select { max-width: 115px; font-size: 9px; }
+      .main { padding: 19px 14px 40px; }
+      .hero { padding: 23px 20px; border-radius: 19px; }
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+      .stat { min-height: 84px; padding: 13px; }
+      .stat-value { font-size: 22px; }
+      .toolbar { align-items: flex-start; flex-direction: column; }
+      .toolbar-actions { width: 100%; flex-wrap: wrap; }
+      .search { width: 100%; flex: 1 1 100%; }
+      .notice { grid-template-columns: 38px minmax(0,1fr); gap: 11px; padding: 13px; }
+      .notice-icon { width: 38px; height: 38px; }
+      .notice-action { grid-column: 2; justify-self: start; }
+      .report-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .field-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .field-wrap[style*="span 4"] { grid-column: 1 / -1 !important; }
+      .detail-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .report-head { flex-direction: column; }
+      .report-subsection-head { flex-direction: column; }
+      .report-subsection-actions { width: 100%; justify-content: space-between; }
+      .student-row .field-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 420px) {
+      .topbar-inner { align-items: flex-start; flex-direction: column; }
+      .top-actions { width: 100%; justify-content: space-between; }
+      .section-tab { padding: 9px 10px; font-size: 10px; }
+      .field-grid { grid-template-columns: 1fr; }
+      .field-wrap[style*="grid-column"] { grid-column: 1 / -1 !important; }
+      .student-row .field-grid { grid-template-columns: 1fr; }
+      .dialog-body { padding: 15px; }
+      .dialog-head, .dialog-footer { padding-left: 15px; padding-right: 15px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="./index.html" aria-label="Volver al SAE">
+        <img src="./logo-utepsa.png" alt="" />
+        <span>
+          <span class="brand-name">UTEPSA <span style="color:#c8102e">SAE</span></span>
+          <span class="brand-subtitle">EDUCAR PARA EMPRENDER Y SERVIR</span>
+        </span>
+      </a>
+      <div class="top-actions">
+        <span class="pill demo-pill">● Prototipo visual</span>
+        <label class="pill" for="demo-role">Vista
+          <select id="demo-role" aria-label="Cambiar vista del prototipo">
+            <option value="Administrador">Administrador</option>
+            <option value="Asesor">Asesor</option>
+            <option value="Asesor Especial">Asesor Especial</option>
+          </select>
+        </label>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="hero">
+      <div class="hero-content">
+        <div class="eyebrow">Comunicación académica · SAE</div>
+        <h1>Avisos de materias y grupos</h1>
+        <p>Un canal único para comunicar aperturas, cierres, unificaciones y reactivaciones. Los asesores reciben la misma información de aulas, horarios y acciones que envían las jefaturas de carrera.</p>
+        <div class="hero-actions">
+          <button type="button" class="button button-white" id="hero-create">＋ Crear aviso</button>
+          <button type="button" class="button button-quiet" data-view="report">Ver reporte</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="demo-note" role="note">
+      <span aria-hidden="true">ⓘ</span>
+      <div><strong>Modelo de demostración: no guarda ni envía avisos.</strong>Los cambios que simules solo estarán visibles en esta sesión. El diseño muestra cómo funcionaría la página enlazada al SAE.</div>
+    </div>
+
+    <section class="stats" aria-label="Resumen de avisos">
+      <article class="stat"><div class="stat-label">Avisos publicados</div><div class="stat-value" id="stat-notices">2</div><div class="stat-hint">En el periodo de ejemplo</div></article>
+      <article class="stat"><div class="stat-label"><span class="stat-dot" style="background:#10b981"></span>Aperturas</div><div class="stat-value" id="stat-open">1</div><div class="stat-hint">Materias y grupos nuevos</div></article>
+      <article class="stat"><div class="stat-label"><span class="stat-dot" style="background:#e11d48"></span>Cierres</div><div class="stat-value" id="stat-close">1</div><div class="stat-hint">Grupos que dejan de operar</div></article>
+      <article class="stat"><div class="stat-label">Materias afectadas</div><div class="stat-value" id="stat-courses">5</div><div class="stat-hint">Cambios incluidos en avisos</div></article>
+    </section>
+
+    <nav class="section-nav" aria-label="Secciones de avisos">
+      <button type="button" class="section-tab active" data-view="feed">Notificaciones</button>
+      <button type="button" class="section-tab" data-view="report">Reporte</button>
+    </nav>
+
+    <section id="feed-view">
+      <div class="toolbar">
+        <div>
+          <h2>Notificaciones académicas</h2>
+          <p>Comunicados dirigidos a todos los asesores y asesores especiales</p>
+        </div>
+        <div class="toolbar-actions">
+          <input id="search-notices" class="search" type="search" placeholder="Buscar materia, código o sigla..." aria-label="Buscar avisos" />
+          <select id="filter-action" class="filter" aria-label="Filtrar por acción">
+            <option value="">Todas las acciones</option>
+            <option value="Apertura">Aperturas</option>
+            <option value="Cierre">Cierres</option>
+            <option value="Unificación">Unificaciones</option>
+            <option value="Reactivación">Reactivaciones</option>
+          </select>
+          <button type="button" class="button button-primary admin-only" id="new-notice">＋ Nuevo aviso</button>
+        </div>
+      </div>
+      <div id="notice-feed" class="feed" aria-live="polite"></div>
+      <div id="empty-feed" class="empty">No hay avisos que coincidan con la búsqueda.</div>
+    </section>
+
+    <section id="report-view" class="hidden">
+      <div class="report-panel">
+        <div class="report-head">
+          <div>
+            <h2>Reporte de modificaciones académicas</h2>
+            <p>Resumen independiente de los avisos y materias comunicadas en este prototipo.</p>
+          </div>
+          <div class="toolbar-actions">
+            <select id="report-action" class="filter" aria-label="Filtrar reporte por acción">
+              <option value="">Todas las acciones</option>
+              <option value="Apertura">Aperturas</option>
+              <option value="Cierre">Cierres</option>
+              <option value="Unificación">Unificaciones</option>
+              <option value="Reactivación">Reactivaciones</option>
+            </select>
+            <input id="report-from" class="filter" type="date" aria-label="Reporte desde" />
+            <input id="report-to" class="filter" type="date" aria-label="Reporte hasta" />
+            <button type="button" class="button button-dark" id="export-report">↓ Exportar CSV</button>
+          </div>
+        </div>
+        <div class="report-cards" id="report-cards"></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Fecha</th><th>Acción</th><th>Aviso / materia</th><th>Periodo</th><th>Área</th><th>Grupos</th></tr>
+            </thead>
+            <tbody id="report-table"></tbody>
+          </table>
+        </div>
+        <p id="empty-report" class="empty">No hay resultados para los filtros seleccionados.</p>
+        <section class="report-subsection" aria-labelledby="affected-students-heading">
+          <div class="report-subsection-head">
+            <div>
+              <h3 id="affected-students-heading">Listado de estudiantes afectados</h3>
+              <p>Estudiantes, grupo afectado, seguimiento de contacto y materia de incorporación.</p>
+            </div>
+            <div class="report-subsection-actions">
+              <span id="affected-student-count" class="badge badge-neutral">0 estudiantes</span>
+              <button type="button" class="button button-light" id="export-students-report">↓ Exportar estudiantes CSV</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="student-report-table">
+              <thead>
+                <tr><th>Fecha</th><th>Acción</th><th>Grupo afectado</th><th>Registro</th><th>Nombre completo</th><th>Teléfono</th><th>Seguimiento</th><th>Se incorporará a</th><th>Aviso</th></tr>
+              </thead>
+              <tbody id="affected-students-table"></tbody>
+            </table>
+          </div>
+          <p id="empty-affected-students" class="empty">No hay estudiantes registrados en los avisos de cierre o unificación para estos filtros.</p>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="detail-dialog" aria-labelledby="detail-title">
+    <div class="dialog-head">
+      <div><p>Detalle del comunicado</p><h2 id="detail-title">Aviso académico</h2></div>
+      <button type="button" class="icon-button" data-close="detail-dialog" aria-label="Cerrar">×</button>
+    </div>
+    <div class="dialog-body" id="detail-body"></div>
+    <div class="dialog-footer">
+      <button type="button" class="button button-primary admin-only" id="edit-notice-button">Editar aviso</button>
+      <button type="button" class="button button-dark" data-close="detail-dialog">Cerrar</button>
+    </div>
+  </dialog>
+
+  <dialog id="compose-dialog" aria-labelledby="compose-title">
+    <form id="compose-form">
+      <div class="dialog-head">
+        <div><p>Panel de administrador · prototipo</p><h2 id="compose-title">Crear aviso académico</h2></div>
+        <button type="button" class="icon-button" data-close="compose-dialog" aria-label="Cerrar">×</button>
+      </div>
+      <div class="dialog-body">
+        <div class="field-grid">
+          <div class="field-wrap">
+            <label for="notice-action">Acción</label>
+            <select class="field" id="notice-action" required>
+              <option value="Apertura">Apertura</option>
+              <option value="Cierre">Cierre</option>
+              <option value="Unificación">Unificación</option>
+              <option value="Reactivación">Reactivación</option>
+            </select>
+          </div>
+          <div class="field-wrap" style="grid-column:span 4"><label for="notice-title">Título del aviso</label><input class="field" id="notice-title" placeholder="Ej. Cierre de grupos de una materia" /></div>
+          <div class="field-wrap"><label for="notice-period">Periodo / semestre</label><input class="field" id="notice-period" value="II-2026" required /></div>
+          <div class="field-wrap"><label for="notice-module">Módulo</label><input class="field" id="notice-module" type="number" min="0" max="12" value="5" required /></div>
+          <div class="field-wrap"><label for="notice-date">Fecha del aviso</label><input class="field" id="notice-date" type="date" required /></div>
+          <div class="field-wrap"><label for="notice-area">Área / carrera</label><input class="field" id="notice-area" placeholder="Ej. Administración Financiera" required /></div>
+          <div class="field-wrap"><label for="notice-owner">Responsable</label><input class="field" id="notice-owner" placeholder="Nombre del responsable" required /></div>
+          <div class="field-wrap"><label for="notice-effective">Vigencia desde</label><input class="field" id="notice-effective" type="date" /></div>
+        </div>
+        <div class="audience"><span aria-hidden="true">◎</span><div><strong>Destinatarios: todos los asesores y asesores especiales.</strong> En una versión funcional, el aviso aparecería en el panel de notificaciones de cada usuario.</div></div>
+        <h3 class="form-section-title">Materias y grupos afectados</h3>
+        <div id="course-rows"></div>
+        <button type="button" class="button button-light" id="add-course">＋ Agregar materia o grupo</button>
+        <section id="affected-students-section" class="hidden" aria-labelledby="affected-students-form-heading">
+          <h3 id="affected-students-form-heading" class="form-section-title">Estudiantes afectados</h3>
+          <p class="form-help">Cada estudiante debe quedar vinculado a la materia o grupo que se cierra o unifica. Registra el teléfono y el resultado del contacto. En una unificación, indica la materia o grupo de destino. Puedes dejar la lista vacía si no corresponde individualizar estudiantes.</p>
+          <div id="affected-student-rows"></div>
+          <button type="button" class="button button-light" id="add-affected-student">＋ Agregar estudiante afectado</button>
+        </section>
+      </div>
+      <div class="dialog-footer">
+        <button type="button" class="button button-light" data-close="compose-dialog">Cancelar</button>
+        <button type="submit" class="button button-primary" id="compose-submit">Simular publicación</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const notices = [
+      {
+        id: 'notice-close-20261130',
+        action: 'Cierre',
+        title: 'Cierre o transformación de grupos',
+        date: '2026-11-30',
+        effective: '2026-11-30',
+        period: 'II-2026',
+        module: '5',
+        area: 'FCT',
+        owner: 'Juan Ernesto Ribera',
+        audience: 'Asesores y Asesores Especiales',
+        courses: [
+          { code: '3226', sigla: 'PAT-305', group: 'S', subject: 'Higiene y Seguridad Industrial', schedule: '10:15–13:00', room: 'No indicado', enrolled: '0', action: 'Cerrar', observations: '' },
+          { code: '3221', sigla: 'PPR-310', group: 'FF', subject: 'Organización y Métodos', schedule: '13:15–16:00', room: 'No indicado', enrolled: '0', action: 'Cerrar', observations: '' },
+          { code: '3240', sigla: 'PPY-303', group: 'YY', subject: 'Gestión de Proyectos', schedule: '19:15–21:45', room: 'No indicado', enrolled: '1', action: 'Cerrar', observations: '' }
+        ]
+      },
+      {
+        id: 'notice-open-20261201',
+        action: 'Apertura',
+        title: 'Apertura de grupos de Proyecto Empresarial',
+        date: '2026-12-01',
+        effective: '2026-12-01',
+        period: 'II-2026',
+        module: '5',
+        area: 'Administración Financiera',
+        owner: 'Aracely Mendez Carreño',
+        audience: 'Asesores y Asesores Especiales',
+        courses: [
+          { code: '845', sigla: 'PRO-720', group: 'Turno 10', subject: 'Proyecto Empresarial', schedule: '19:30–21:30 · Noche · L-M', room: 'E-205', enrolled: '0', action: 'Abrir', observations: 'Abrir en paralelo con código 3070 · Finanzas II' },
+          { code: '845', sigla: 'PRO-720', group: 'Turno 30', subject: 'Proyecto Empresarial', schedule: '19:30–21:30 · Noche · M-J', room: 'E-323', enrolled: '0', action: 'Abrir', observations: 'Abrir en paralelo con código 3081 · Diseño y Evaluación de Proyectos' }
+        ]
+      }
+    ];
+
+    const actionStyles = {
+      Apertura: { badge: 'badge-open', icon: '↗', iconClass: 'icon-open' },
+      Cierre: { badge: 'badge-close', icon: '×', iconClass: 'icon-close' },
+      'Unificación': { badge: 'badge-merge', icon: '⇄', iconClass: 'icon-merge' },
+      'Reactivación': { badge: 'badge-reactivate', icon: '↻', iconClass: 'icon-reactivate' }
+    };
+
+    let editingNoticeId = null;
+    let courseRowSequence = 0;
+
+    const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[char]);
+
+    const formatDate = (iso) => {
+      if (!iso) return 'Sin fecha';
+      return new Intl.DateTimeFormat('es-BO', { day: '2-digit', month: 'short', year: 'numeric' })
+        .format(new Date(`${iso}T12:00:00`));
+    };
+
+    const localDateISO = () => {
+      const date = new Date();
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    };
+
+    let toastTimer;
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 3200);
+    }
+
+    function actionBadge(action) {
+      const style = actionStyles[action] || actionStyles.Apertura;
+      return `<span class="badge ${style.badge}">${escapeHtml(action)}</span>`;
+    }
+
+    function renderFeed() {
+      const query = document.getElementById('search-notices').value.trim().toLowerCase();
+      const action = document.getElementById('filter-action').value;
+      const filtered = notices.filter((notice) => {
+        const courses = notice.courses.map((course) => `${course.code} ${course.sigla} ${course.subject} ${course.group}`).join(' ');
+        const students = (notice.affectedStudents || [])
+          .map((student) => `${student.registration} ${student.fullName} ${student.phone} ${student.contactStatus} ${student.destination}`)
+          .join(' ');
+        const searchable = `${notice.title} ${notice.area} ${notice.owner} ${courses} ${students}`.toLowerCase();
+        return (!action || notice.action === action) && (!query || searchable.includes(query));
+      }).sort((a, b) => b.date.localeCompare(a.date));
+
+      document.getElementById('notice-feed').innerHTML = filtered.map((notice) => {
+        const style = actionStyles[notice.action] || actionStyles.Apertura;
+        const affectedStudentCount = (notice.affectedStudents || []).length;
+        const courseTags = notice.courses.slice(0, 3).map((course) =>
+          `<span class="course-chip">${escapeHtml(course.sigla)} · ${escapeHtml(course.group || 'Sin grupo')}</span>`
+        ).join('');
+        return `
+          <article class="notice">
+            <div class="notice-icon ${style.iconClass}" aria-hidden="true">${style.icon}</div>
+            <div class="notice-main">
+              <div class="notice-meta">${actionBadge(notice.action)}<span class="badge badge-neutral">${escapeHtml(notice.period)}</span><span class="badge badge-neutral">Módulo ${escapeHtml(notice.module)}</span></div>
+              <h3 class="notice-title">${escapeHtml(notice.title)}</h3>
+              <p class="notice-description">${escapeHtml(notice.area)} · Responsable: ${escapeHtml(notice.owner)} · Vigencia ${formatDate(notice.effective || notice.date)}</p>
+              <div class="notice-course-preview">${courseTags}${notice.courses.length > 3 ? `<span class="course-chip">+${notice.courses.length - 3} más</span>` : ''}</div>
+              <div class="notice-footer"><span>▣ ${formatDate(notice.date)}</span><span>◉ ${notice.courses.length} grupo(s)</span>${affectedStudentCount ? `<span>◎ ${affectedStudentCount} estudiante(s)</span>` : ''}<span>◎ Todos los asesores</span></div>
+            </div>
+            <button class="button button-light notice-action" type="button" data-detail="${escapeHtml(notice.id)}">Ver detalles →</button>
+          </article>`;
+      }).join('');
+
+      const empty = document.getElementById('empty-feed');
+      empty.style.display = filtered.length ? 'none' : 'block';
+      document.getElementById('stat-notices').textContent = notices.length;
+      document.getElementById('stat-open').textContent = notices.filter((notice) => notice.action === 'Apertura').length;
+      document.getElementById('stat-close').textContent = notices.filter((notice) => notice.action === 'Cierre').length;
+      document.getElementById('stat-courses').textContent = notices.reduce((count, notice) => count + notice.courses.length, 0);
+    }
+
+    function getFilteredNotices() {
+      const action = document.getElementById('report-action').value;
+      const from = document.getElementById('report-from').value;
+      const to = document.getElementById('report-to').value;
+      return notices.filter((notice) =>
+        (!action || notice.action === action)
+        && (!from || notice.date >= from)
+        && (!to || notice.date <= to)
+      )
+        .sort((a, b) => b.date.localeCompare(a.date));
+    }
+
+    function renderReport() {
+      const filtered = getFilteredNotices();
+      const categories = ['Apertura', 'Cierre', 'Unificación', 'Reactivación'];
+      document.getElementById('report-cards').innerHTML = categories.map((category) => {
+        const count = filtered.filter((notice) => notice.action === category)
+          .reduce((sum, notice) => sum + notice.courses.length, 0);
+        return `<div class="report-card">${actionBadge(category)}<strong>${count}</strong><span>grupos con ${escapeHtml(category.toLowerCase())}</span></div>`;
+      }).join('');
+      document.getElementById('report-table').innerHTML = filtered.map((notice) => `
+        <tr>
+          <td>${formatDate(notice.date)}</td>
+          <td>${actionBadge(notice.action)}</td>
+          <td><strong>${escapeHtml(notice.title)}</strong></td>
+          <td>${escapeHtml(notice.period)} · Módulo ${escapeHtml(notice.module)}</td>
+          <td>${escapeHtml(notice.area)}</td>
+          <td>${notice.courses.length}</td>
+        </tr>`).join('');
+      document.getElementById('empty-report').style.display = filtered.length ? 'none' : 'block';
+
+      const affectedStudents = filtered.reduce((items, notice) => {
+        if (['Cierre', 'Unificación'].includes(notice.action)) {
+          (notice.affectedStudents || []).forEach((student) => items.push({ student, notice }));
+        }
+        return items;
+      }, []);
+      document.getElementById('affected-student-count').textContent =
+        `${affectedStudents.length} estudiante${affectedStudents.length === 1 ? '' : 's'}`;
+      document.getElementById('export-students-report').disabled = affectedStudents.length === 0;
+      document.getElementById('affected-students-table').innerHTML = affectedStudents.map(({ notice, student }) => `
+        <tr>
+          <td>${formatDate(notice.date)}</td>
+          <td>${actionBadge(notice.action)}</td>
+          <td>${escapeHtml(getAffectedCourseLabel(notice, student))}</td>
+          <td><strong>${escapeHtml(student.registration)}</strong></td>
+          <td>${escapeHtml(student.fullName)}</td>
+          <td>${escapeHtml(student.phone || 'Sin número')}</td>
+          <td>${escapeHtml(student.contactStatus)}</td>
+          <td>${escapeHtml(student.destination || 'No aplica')}</td>
+          <td>${escapeHtml(notice.title)}</td>
+        </tr>`).join('');
+      document.getElementById('empty-affected-students').style.display =
+        affectedStudents.length ? 'none' : 'block';
+    }
+
+    function setView(view) {
+      const showReport = view === 'report';
+      document.getElementById('feed-view').classList.toggle('hidden', showReport);
+      document.getElementById('report-view').classList.toggle('hidden', !showReport);
+      document.querySelectorAll('.section-tab').forEach((tab) => {
+        tab.classList.toggle('active', tab.dataset.view === view);
+      });
+      if (showReport) renderReport();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openDetails(id) {
+      const notice = notices.find((item) => item.id === id);
+      if (!notice) return;
+      const courses = notice.courses.map((course) => `
+        <tr>
+          <td>${escapeHtml(course.code)}</td>
+          <td><strong>${escapeHtml(course.sigla)}</strong><br>${escapeHtml(course.group || '—')}</td>
+          <td>${escapeHtml(course.subject)}</td>
+          <td>${escapeHtml(course.schedule)}<br>Aula: ${escapeHtml(course.room || 'No indicada')}</td>
+          <td>${escapeHtml(course.enrolled || '0')}</td>
+          <td>${escapeHtml(course.action || notice.action)}${course.observations ? `<br><span style="color:#64748b">${escapeHtml(course.observations)}</span>` : ''}</td>
+        </tr>`).join('');
+      const affectedStudents = notice.affectedStudents || [];
+      const studentRows = affectedStudents.map((student) => `
+        <tr>
+          <td>${escapeHtml(getAffectedCourseLabel(notice, student))}</td>
+          <td><strong>${escapeHtml(student.registration)}</strong></td>
+          <td>${escapeHtml(student.fullName)}</td>
+          <td>${escapeHtml(student.phone || 'Sin número')}</td>
+          <td>${escapeHtml(student.contactStatus)}</td>
+          <td>${escapeHtml(student.destination || 'No aplica')}</td>
+        </tr>`).join('');
+      const studentsSection = affectedStudents.length ? `
+        <h3 class="form-section-title">Estudiantes afectados (${affectedStudents.length})</h3>
+        <div class="table-wrap"><table class="student-report-table">
+          <thead><tr><th>Grupo afectado</th><th>Registro</th><th>Nombre completo</th><th>Teléfono</th><th>Seguimiento</th><th>Se incorporará a</th></tr></thead>
+          <tbody>${studentRows}</tbody>
+        </table></div>` : '';
+      document.getElementById('detail-title').textContent = notice.title;
+      document.getElementById('edit-notice-button').dataset.noticeId = notice.id;
+      document.getElementById('detail-body').innerHTML = `
+        <div class="detail-meta">
+          <div><span>Acción</span><strong>${escapeHtml(notice.action)}</strong></div>
+          <div><span>Periodo / módulo</span><strong>${escapeHtml(notice.period)} · ${escapeHtml(notice.module)}</strong></div>
+          <div><span>Área</span><strong>${escapeHtml(notice.area)}</strong></div>
+          <div><span>Vigencia</span><strong>${formatDate(notice.effective || notice.date)}</strong></div>
+          <div><span>Fecha del aviso</span><strong>${formatDate(notice.date)}</strong></div>
+          <div><span>Responsable</span><strong>${escapeHtml(notice.owner)}</strong></div>
+          <div><span>Destinatarios</span><strong>${escapeHtml(notice.audience)}</strong></div>
+          <div><span>Grupos incluidos</span><strong>${notice.courses.length}</strong></div>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Código</th><th>Sigla / grupo</th><th>Materia</th><th>Horario / aula</th><th>Inscritos</th><th>Acción / observación</th></tr></thead>
+          <tbody>${courses}</tbody>
+        </table></div>
+        ${studentsSection}`;
+      document.getElementById('detail-dialog').showModal();
+    }
+
+    function courseRow(course = {}) {
+      const row = document.createElement('div');
+      row.className = 'course-row';
+      row.dataset.courseId = course.id || `course-${Date.now()}-${++courseRowSequence}`;
+      row.innerHTML = `
+        <div class="course-row-head"><strong>Detalle de materia / grupo</strong><button type="button" class="remove-row">Quitar</button></div>
+        <div class="field-grid">
+          <div class="field-wrap"><label>Código</label><input class="field" data-field="code" value="${escapeHtml(course.code)}" placeholder="Ej. 3226" required></div>
+          <div class="field-wrap"><label>Sigla</label><input class="field" data-field="sigla" value="${escapeHtml(course.sigla)}" placeholder="Ej. PAT-305" required></div>
+          <div class="field-wrap"><label>Grupo / turno</label><input class="field" data-field="group" value="${escapeHtml(course.group)}" placeholder="Ej. S / Turno 10"></div>
+          <div class="field-wrap"><label>Inscritos</label><input class="field" data-field="enrolled" type="number" min="0" value="${escapeHtml(course.enrolled ?? '0')}"></div>
+          <div class="field-wrap" style="grid-column:span 2"><label>Materia</label><input class="field" data-field="subject" value="${escapeHtml(course.subject)}" placeholder="Nombre de la materia" required></div>
+          <div class="field-wrap"><label>Horario</label><input class="field" data-field="schedule" value="${escapeHtml(course.schedule)}" placeholder="Días y horas"></div>
+          <div class="field-wrap"><label>Aula</label><input class="field" data-field="room" value="${escapeHtml(course.room)}" placeholder="Ej. E-205"></div>
+          <div class="field-wrap" style="grid-column:span 4"><label>Observaciones / materia relacionada</label><input class="field" data-field="observations" value="${escapeHtml(course.observations)}" placeholder="Paralelo con código, nuevo grupo, detalle del cambio..."></div>
+        </div>`;
+      return row;
+    }
+
+    function formatCourseLabel(course) {
+      return [course.sigla, course.group, course.subject, course.code ? `Código ${course.code}` : '']
+        .filter(Boolean)
+        .join(' · ');
+    }
+
+    function getAffectedCourseLabel(notice, student) {
+      const course = notice.courses.find((item) => item.id === student.affectedCourseId);
+      return course ? formatCourseLabel(course) : (student.subject || 'Grupo no especificado');
+    }
+
+    function updateAffectedCourseOptions() {
+      const courses = Array.from(document.querySelectorAll('.course-row')).map((row) => {
+        const value = (name) => row.querySelector(`[data-field="${name}"]`).value.trim();
+        const course = {
+          id: row.dataset.courseId,
+          code: value('code'),
+          sigla: value('sigla'),
+          group: value('group'),
+          subject: value('subject')
+        };
+        return { ...course, label: formatCourseLabel(course) || 'Materia / grupo pendiente de completar' };
+      });
+
+      document.querySelectorAll('[data-student-field="affectedCourseId"]').forEach((select) => {
+        const studentRow = select.closest('.student-row');
+        const selectedId = select.value || studentRow.dataset.affectedCourseId;
+        select.innerHTML = '<option value="">Selecciona la materia o grupo afectado</option>'
+          + courses.map((course) => `<option value="${escapeHtml(course.id)}">${escapeHtml(course.label)}</option>`).join('');
+        if (courses.some((course) => course.id === selectedId)) select.value = selectedId;
+        studentRow.dataset.affectedCourseId = select.value;
+      });
+    }
+
+    function updateStudentContactFields(row) {
+      const status = row.querySelector('[data-student-field="contactStatus"]').value;
+      const phone = row.querySelector('[data-student-field="phone"]');
+      const hasNoPhone = status === 'No tiene número de teléfono';
+      phone.disabled = hasNoPhone;
+      phone.required = ['Se llamó para informar', 'No contestó'].includes(status);
+      phone.placeholder = hasNoPhone ? 'No tiene número registrado' : 'Número de teléfono';
+      if (hasNoPhone) phone.value = '';
+    }
+
+    function updateStudentDestinationRequirement() {
+      const isUnification = document.getElementById('notice-action').value === 'Unificación';
+      document.querySelectorAll('[data-student-field="destination"]').forEach((input) => {
+        input.required = isUnification;
+        input.placeholder = isUnification
+          ? 'Materia o grupo donde se incorporará'
+          : 'Materia o grupo de destino (si aplica)';
+        input.closest('.field-wrap').querySelector('[data-student-label="destination"]').textContent =
+          isUnification ? 'Materia o grupo de incorporación (requerido)' : 'Materia o grupo de incorporación (si aplica)';
+      });
+    }
+
+    function affectedStudentRow(student = {}) {
+      const row = document.createElement('div');
+      row.className = 'student-row';
+      row.innerHTML = `
+        <div class="course-row-head">
+          <strong>Estudiante y seguimiento</strong>
+          <button type="button" class="remove-row remove-student-row">Quitar</button>
+        </div>
+        <div class="field-grid">
+          <div class="field-wrap"><label>Materia o grupo afectado</label><select class="field" data-student-field="affectedCourseId" aria-label="Materia o grupo afectado" required><option value="">Selecciona la materia o grupo afectado</option></select></div>
+          <div class="field-wrap"><label>Registro del estudiante</label><input class="field" data-student-field="registration" aria-label="Registro del estudiante" value="${escapeHtml(student.registration)}" placeholder="Ej. 20261234" required /></div>
+          <div class="field-wrap"><label>Nombre completo</label><input class="field" data-student-field="fullName" aria-label="Nombre completo del estudiante" value="${escapeHtml(student.fullName)}" placeholder="Nombre y apellidos" required /></div>
+          <div class="field-wrap"><label>Número de teléfono</label><input class="field" data-student-field="phone" aria-label="Número de teléfono del estudiante" type="tel" value="${escapeHtml(student.phone)}" placeholder="Número de teléfono" /></div>
+          <div class="field-wrap"><label>Seguimiento de contacto</label><select class="field" data-student-field="contactStatus" aria-label="Seguimiento de contacto" required>
+            <option value="">Selecciona el resultado</option>
+            <option value="Se llamó para informar" ${student.contactStatus === 'Se llamó para informar' ? 'selected' : ''}>Se llamó para informar</option>
+            <option value="No contestó" ${student.contactStatus === 'No contestó' ? 'selected' : ''}>No contestó</option>
+            <option value="No tiene número de teléfono" ${student.contactStatus === 'No tiene número de teléfono' ? 'selected' : ''}>No tiene número de teléfono</option>
+          </select></div>
+          <div class="field-wrap"><label data-student-label="destination">Materia o grupo de incorporación</label><input class="field" data-student-field="destination" aria-label="Materia o grupo donde se incorporará" value="${escapeHtml(student.destination)}" placeholder="Materia o grupo de destino (si aplica)" /></div>
+        </div>`;
+      row.dataset.affectedCourseId = student.affectedCourseId || '';
+      updateStudentContactFields(row);
+      return row;
+    }
+
+    function updateAffectedStudentsVisibility() {
+      const isApplicable = ['Cierre', 'Unificación'].includes(
+        document.getElementById('notice-action').value
+      );
+      const section = document.getElementById('affected-students-section');
+      section.classList.toggle('hidden', !isApplicable);
+      if (!isApplicable) {
+        document.getElementById('affected-student-rows').replaceChildren();
+      }
+      updateAffectedCourseOptions();
+      updateStudentDestinationRequirement();
+    }
+
+    function resetComposeForm() {
+      document.getElementById('compose-form').reset();
+      editingNoticeId = null;
+      document.getElementById('compose-title').textContent = 'Crear aviso académico';
+      document.getElementById('compose-submit').textContent = 'Simular publicación';
+      document.getElementById('notice-period').value = 'II-2026';
+      document.getElementById('notice-module').value = '5';
+      document.getElementById('notice-date').value = localDateISO();
+      document.getElementById('notice-effective').value = localDateISO();
+      document.getElementById('course-rows').replaceChildren(courseRow());
+      document.getElementById('affected-student-rows').replaceChildren();
+      updateAffectedStudentsVisibility();
+    }
+
+    function openComposeDialog(notice = null) {
+      if (document.getElementById('demo-role').value !== 'Administrador') {
+        showToast('Solo el administrador puede crear o editar avisos.');
+        return;
+      }
+
+      resetComposeForm();
+      if (notice) {
+        editingNoticeId = notice.id;
+        document.getElementById('compose-title').textContent = 'Editar aviso académico';
+        document.getElementById('compose-submit').textContent = 'Guardar cambios';
+        document.getElementById('notice-action').value = notice.action;
+        document.getElementById('notice-title').value = notice.title;
+        document.getElementById('notice-period').value = notice.period;
+        document.getElementById('notice-module').value = notice.module;
+        document.getElementById('notice-date').value = notice.date;
+        document.getElementById('notice-area').value = notice.area;
+        document.getElementById('notice-owner').value = notice.owner;
+        document.getElementById('notice-effective').value = notice.effective || '';
+        document.getElementById('course-rows').replaceChildren(...notice.courses.map(courseRow));
+        document.getElementById('affected-student-rows').replaceChildren(
+          ...(notice.affectedStudents || []).map(affectedStudentRow)
+        );
+        updateAffectedStudentsVisibility();
+      }
+
+      document.getElementById('compose-dialog').showModal();
+    }
+
+    function setDemoRole() {
+      const isAdmin = document.getElementById('demo-role').value === 'Administrador';
+      document.querySelectorAll('.admin-only').forEach((item) => item.classList.toggle('hidden', !isAdmin));
+      document.getElementById('hero-create').classList.toggle('hidden', !isAdmin);
+    }
+
+    document.querySelectorAll('[data-view]').forEach((button) => {
+      button.addEventListener('click', () => setView(button.dataset.view));
+    });
+    document.getElementById('search-notices').addEventListener('input', renderFeed);
+    document.getElementById('filter-action').addEventListener('change', renderFeed);
+    document.getElementById('report-action').addEventListener('change', renderReport);
+    document.getElementById('report-from').addEventListener('change', renderReport);
+    document.getElementById('report-to').addEventListener('change', renderReport);
+    document.getElementById('demo-role').addEventListener('change', setDemoRole);
+    document.getElementById('notice-action').addEventListener('change', updateAffectedStudentsVisibility);
+    document.getElementById('notice-feed').addEventListener('click', (event) => {
+      const button = event.target.closest('[data-detail]');
+      if (button) openDetails(button.dataset.detail);
+    });
+    document.querySelectorAll('[data-close]').forEach((button) => {
+      button.addEventListener('click', () => document.getElementById(button.dataset.close).close());
+    });
+    document.getElementById('new-notice').addEventListener('click', () => openComposeDialog());
+    document.getElementById('hero-create').addEventListener('click', () => openComposeDialog());
+    document.getElementById('edit-notice-button').addEventListener('click', (event) => {
+      const notice = notices.find((item) => item.id === event.currentTarget.dataset.noticeId);
+      if (!notice) {
+        showToast('No se encontró el aviso que desea editar.');
+        return;
+      }
+      document.getElementById('detail-dialog').close();
+      openComposeDialog(notice);
+    });
+    document.getElementById('add-course').addEventListener('click', () => {
+      document.getElementById('course-rows').appendChild(courseRow());
+      updateAffectedCourseOptions();
+    });
+    document.getElementById('course-rows').addEventListener('click', (event) => {
+      if (event.target.closest('.remove-row')) {
+        const rows = document.querySelectorAll('.course-row');
+        if (rows.length === 1) {
+          showToast('El aviso debe incluir al menos una materia o grupo.');
+          return;
+        }
+        event.target.closest('.course-row').remove();
+        updateAffectedCourseOptions();
+      }
+    });
+    document.getElementById('course-rows').addEventListener('input', updateAffectedCourseOptions);
+    document.getElementById('course-rows').addEventListener('change', updateAffectedCourseOptions);
+    document.getElementById('add-affected-student').addEventListener('click', () => {
+      document.getElementById('affected-student-rows').appendChild(affectedStudentRow());
+      updateAffectedCourseOptions();
+      updateStudentDestinationRequirement();
+    });
+    document.getElementById('affected-student-rows').addEventListener('change', (event) => {
+      if (event.target.matches('[data-student-field="contactStatus"]')) {
+        updateStudentContactFields(event.target.closest('.student-row'));
+      } else if (event.target.matches('[data-student-field="affectedCourseId"]')) {
+        event.target.closest('.student-row').dataset.affectedCourseId = event.target.value;
+      }
+    });
+    document.getElementById('affected-student-rows').addEventListener('click', (event) => {
+      if (event.target.closest('.remove-student-row')) {
+        event.target.closest('.student-row').remove();
+      }
+    });
+
+    document.getElementById('compose-form').addEventListener('submit', (event) => {
+      event.preventDefault();
+      const rows = Array.from(document.querySelectorAll('.course-row')).map((row) => {
+        const value = (name) => row.querySelector(`[data-field="${name}"]`).value.trim();
+        return {
+          id: row.dataset.courseId,
+          code: value('code'),
+          sigla: value('sigla'),
+          group: value('group'),
+          subject: value('subject'),
+          schedule: value('schedule'),
+          room: value('room'),
+          enrolled: value('enrolled') || '0',
+          action: document.getElementById('notice-action').value,
+          observations: value('observations')
+        };
+      });
+      const action = document.getElementById('notice-action').value;
+      const actionNoun = { Apertura: 'Apertura', Cierre: 'Cierre', Unificación: 'Unificación', Reactivación: 'Reactivación' }[action];
+      const affectedStudents = ['Cierre', 'Unificación'].includes(action)
+        ? Array.from(document.querySelectorAll('.student-row')).map((row) => {
+            const value = (name) => row.querySelector(`[data-student-field="${name}"]`).value.trim();
+            return {
+              affectedCourseId: row.querySelector('[data-student-field="affectedCourseId"]').value,
+              registration: value('registration'),
+              fullName: value('fullName'),
+              phone: value('phone'),
+              contactStatus: value('contactStatus'),
+              destination: value('destination')
+            };
+          })
+        : [];
+      const studentCourseRegistrations = affectedStudents.map((student) =>
+        `${student.affectedCourseId}:${student.registration.toLocaleUpperCase()}`
+      );
+      if (new Set(studentCourseRegistrations).size !== studentCourseRegistrations.length) {
+        showToast('No repita el registro del mismo estudiante dentro de la misma materia o grupo.');
+        return;
+      }
+      const noticeData = {
+        action,
+        title: document.getElementById('notice-title').value.trim()
+          || `${actionNoun} de materias y grupos`,
+        date: document.getElementById('notice-date').value,
+        effective: document.getElementById('notice-effective').value,
+        period: document.getElementById('notice-period').value.trim(),
+        module: document.getElementById('notice-module').value,
+        area: document.getElementById('notice-area').value.trim(),
+        owner: document.getElementById('notice-owner').value.trim(),
+        audience: 'Asesores y Asesores Especiales',
+        courses: rows,
+        affectedStudents
+      };
+      const isEditing = Boolean(editingNoticeId);
+      if (isEditing) {
+        const notice = notices.find((item) => item.id === editingNoticeId);
+        if (!notice) {
+          showToast('No se encontró el aviso que desea actualizar.');
+          return;
+        }
+        Object.assign(notice, noticeData);
+      } else {
+        notices.unshift({ id: `demo-${Date.now()}`, ...noticeData });
+      }
+
+      document.getElementById('compose-dialog').close();
+      resetComposeForm();
+      renderFeed();
+      renderReport();
+      setView('feed');
+      showToast(isEditing
+        ? 'Aviso actualizado solo como demostración; no fue guardado ni enviado.'
+        : 'Aviso agregado solo como demostración; no fue guardado ni enviado.');
+    });
+
+    function downloadCsv(filename, rows) {
+      const csv = rows.map((row) => row.map((field) => `"${String(field ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
+      const url = URL.createObjectURL(new Blob(['\ufeff', csv], { type: 'text/csv;charset=utf-8' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    document.getElementById('export-report').addEventListener('click', () => {
+      const filtered = getFilteredNotices();
+      const rows = [['Fecha', 'Acción', 'Aviso', 'Periodo', 'Módulo', 'Área', 'Responsable', 'Código', 'Sigla', 'Grupo', 'Materia', 'Horario', 'Aula', 'Inscritos', 'Observaciones']];
+      filtered.forEach((notice) => notice.courses.forEach((course) => {
+        rows.push([
+          notice.date, notice.action, notice.title, notice.period, notice.module, notice.area,
+          notice.owner, course.code, course.sigla, course.group, course.subject, course.schedule,
+          course.room, course.enrolled, course.observations
+        ]);
+      }));
+      downloadCsv('reporte-avisos-academicos-demo.csv', rows);
+    });
+    document.getElementById('export-students-report').addEventListener('click', () => {
+      const students = getFilteredNotices()
+        .filter((notice) => ['Cierre', 'Unificación'].includes(notice.action))
+        .flatMap((notice) => (notice.affectedStudents || []).map((student) => ({ notice, student })));
+      const rows = [['Fecha', 'Acción', 'Aviso', 'Materia o grupo afectado', 'Registro', 'Nombre completo', 'Teléfono', 'Seguimiento de contacto', 'Materia o grupo de incorporación', 'Periodo', 'Módulo', 'Área', 'Responsable']];
+      students.forEach(({ notice, student }) => rows.push([
+        notice.date, notice.action, notice.title, getAffectedCourseLabel(notice, student),
+        student.registration, student.fullName, student.phone, student.contactStatus,
+        student.destination, notice.period, notice.module, notice.area, notice.owner
+      ]));
+      downloadCsv('reporte-estudiantes-afectados-demo.csv', rows);
+    });
+
+    const today = localDateISO();
+    document.getElementById('notice-date').value = today;
+    document.getElementById('notice-effective').value = today;
+    document.getElementById('course-rows').appendChild(courseRow());
+    renderFeed();
+    renderReport();
+    setDemoRole();
+  </script>
+</body>
+</html>
