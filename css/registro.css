@@ -7,3 +7,24 @@ body[data-page="registro"] #today-feed-container {
   scrollbar-width: thin;
   scrollbar-color: #cbd5e1 #f8fafc;
 }
+
+body[data-page="registro"] .advisor-notes-list {
+  max-height: 38rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 #f8fafc;
+}
+
+body[data-page="registro"] .advisor-note-content {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+body[data-page="registro"] .student-linked-notes-list {
+  max-height: 16rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #a5b4fc #eef2ff;
+}

@@ -15,7 +15,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
 
   <link rel="stylesheet" href="../css/styles.css?v=2" />
-  <link rel="stylesheet" href="../css/registro.css?v=1" />
+  <link rel="stylesheet" href="../css/registro.css?v=2" />
 </head>
 <body data-page="registro" class="min-h-screen flex flex-col antialiased selection:bg-[#C8102E] selection:text-white">
 
@@ -358,6 +358,23 @@
                 </div>
               </div>
 
+              <!-- Notas privadas del asesor vinculadas al estudiante -->
+              <div id="student-linked-notes-box" class="hidden rounded-2xl bg-indigo-50/70 border-2 border-indigo-200 p-4 animate-fade-in">
+                <div class="flex items-start gap-3">
+                  <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0" aria-hidden="true">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3.75h8.19a2.25 2.25 0 0 1 1.59.66l2.06 2.06a2.25 2.25 0 0 1 .66 1.59v11.19a1.5 1.5 0 0 1-1.5 1.5H6.75a1.5 1.5 0 0 1-1.5-1.5v-14a1.5 1.5 0 0 1 1.5-1.5Z" /><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 3h6M9 7.5h3" /></svg>
+                  </div>
+                  <div class="flex-1 min-w-0">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <h4 class="text-sm font-extrabold text-indigo-950">Notas privadas del estudiante</h4>
+                      <span id="student-linked-notes-summary" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-indigo-100 text-indigo-800">0 notas</span>
+                    </div>
+                    <p class="text-xs text-indigo-800 mt-1">Información guardada por ti para este registro. Usa «Copiar» para pegarla donde la necesites.</p>
+                    <div id="student-linked-notes-list" class="student-linked-notes-list mt-3 space-y-2"></div>
+                  </div>
+                </div>
+              </div>
+
               <!-- Paso 2: Selección Múltiple de los 11 Trámites Exactos del Excel UTEPSA -->
               <div>
                 <div class="flex items-center justify-between mb-2">
@@ -472,6 +489,83 @@
           </div>
 
         </div>
+
+        <!-- ================================================================= -->
+        <!-- NOTAS PERSONALES DEL ASESOR                                      -->
+        <!-- ================================================================= -->
+        <section id="advisor-notes-panel" class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="bg-[#63666A] px-5 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3 text-white">
+            <div class="flex items-center gap-3">
+              <span class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center" aria-hidden="true">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3.75h8.19a2.25 2.25 0 0 1 1.59.66l2.06 2.06a2.25 2.25 0 0 1 .66 1.59v11.19a1.5 1.5 0 0 1-1.5 1.5H6.75a1.5 1.5 0 0 1-1.5-1.5v-14a1.5 1.5 0 0 1 1.5-1.5Z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 3h6M9 7.5h3" />
+                </svg>
+              </span>
+              <div>
+                <h2 class="text-sm font-extrabold tracking-tight">Mis notas rápidas</h2>
+                <p class="text-[11px] text-slate-200">Listas y respuestas frecuentes solo visibles para ti</p>
+              </div>
+            </div>
+            <span id="advisor-notes-count" class="px-2.5 py-1 rounded-full bg-white/15 text-[11px] font-extrabold">0 notas</span>
+          </div>
+
+          <div class="p-5 sm:p-6 grid grid-cols-1 lg:grid-cols-5 gap-6">
+            <form id="advisor-note-form" onsubmit="handleSaveAdvisorNote(event)" class="lg:col-span-2 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <p id="advisor-note-form-title" class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Nueva nota</p>
+                  <p class="text-[11px] text-slate-400 mt-0.5">Puedes pegar listas, enlaces o respuestas preparadas.</p>
+                </div>
+                <span id="advisor-note-sync-status" class="text-[10px] font-bold text-slate-400 text-right">Preparando...</span>
+              </div>
+
+              <div>
+                <label for="advisor-note-title" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">Título <span class="font-normal normal-case text-slate-400">(opcional)</span></label>
+                <input type="text" id="advisor-note-title" maxlength="100" placeholder="Ej. Requisitos de retiro" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-semibold text-slate-800 focus:outline-none focus:bg-white focus:border-[#C8102E] transition" />
+              </div>
+
+              <div>
+                <label for="advisor-note-registro" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">Vincular a estudiante <span class="font-normal normal-case text-slate-400">(opcional)</span></label>
+                <input type="text" id="advisor-note-registro" inputmode="text" maxlength="12" autocomplete="off" oninput="handleAdvisorNoteStudentCodeInput(this)" placeholder="Ej. 12345A · déjalo vacío para una nota general" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-black tracking-wider text-slate-800 focus:outline-none focus:bg-white focus:border-[#C8102E] transition" />
+                <p class="mt-1 text-[10px] text-slate-400">La nota aparecerá automáticamente al volver a escribir este registro.</p>
+              </div>
+
+              <div>
+                <label for="advisor-note-content" class="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">Contenido <span class="text-[#C8102E]">*</span></label>
+                <textarea id="advisor-note-content" rows="8" maxlength="12000" required placeholder="- Documento de identidad\n- Carta firmada\n- Pago en caja\n\nTambién puedes pegar una respuesta completa..." class="w-full px-3.5 py-3 rounded-xl border border-slate-300 bg-slate-50 text-sm leading-relaxed text-slate-800 focus:outline-none focus:bg-white focus:border-[#C8102E] transition resize-y"></textarea>
+                <p class="mt-1 text-[10px] text-slate-400">Se conserva el formato de líneas para copiar y pegar.</p>
+              </div>
+
+              <div class="flex flex-col sm:flex-row gap-2 pt-1">
+                <button type="submit" id="advisor-note-submit" class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#C8102E] hover:bg-[#9E0B22] text-white text-xs font-extrabold transition">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
+                  <span>Guardar nota</span>
+                </button>
+                <button type="button" id="advisor-note-cancel" onclick="cancelAdvisorNoteEdit()" class="hidden px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">Cancelar</button>
+              </div>
+            </form>
+
+            <div class="lg:col-span-3 min-w-0">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                <div>
+                  <p class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Notas guardadas</p>
+                  <p class="text-[11px] text-slate-400 mt-0.5">Copia una nota con un clic o edítala cuando necesites actualizarla.</p>
+                </div>
+                <div class="relative sm:w-56">
+                  <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-4.35-4.35m1.1-5.4a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0Z" /></svg>
+                  <input type="search" id="advisor-notes-search" oninput="handleAdvisorNotesSearch(this.value)" placeholder="Buscar nota..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-semibold text-slate-800 focus:outline-none focus:bg-white focus:border-[#C8102E] transition" />
+                </div>
+              </div>
+              <div id="advisor-notes-list" class="advisor-notes-list grid grid-cols-1 xl:grid-cols-2 gap-3" aria-live="polite">
+                <div class="advisor-notes-empty col-span-full rounded-2xl border border-dashed border-slate-200 p-8 text-center">
+                  <p class="text-sm font-bold text-slate-600">Cargando tus notas...</p>
+                  <p class="text-xs text-slate-400 mt-1">Aquí aparecerán tus listas y textos guardados.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
       </section>
 
       <!-- ================================================================= -->
@@ -600,6 +694,6 @@
   <!-- ===================================================================== -->
   <!-- LÓGICA DE APLICACIÓN, FIREBASE (AUTH + FIRESTORE) Y ANALÍTICA         -->
   <!-- ===================================================================== -->
-  <script type="module" src="../js/registro.js?v=10"></script>
+  <script type="module" src="../js/registro.js?v=12"></script>
 </body>
 </html>

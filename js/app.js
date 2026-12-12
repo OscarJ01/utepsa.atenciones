@@ -899,6 +899,7 @@ import {
       if (document.getElementById('view-registro')) {
         window.SAERegistro?.renderProcedureButtons();
         window.SAERegistro?.renderQuickObsTags();
+        window.SAERegistro?.initializeAdvisorNotes();
       }
 
       updateMonthLoadBanners();
@@ -931,6 +932,7 @@ import {
             state.firebase.unsubscribeAcademicNotices();
             state.firebase.unsubscribeAcademicNotices = null;
           }
+          window.SAERegistro?.destroyAdvisorNotes();
           document.getElementById('academic-notification-container')?.replaceChildren();
           state.academicNotices = [];
           state.academicNoticesReady = false;
