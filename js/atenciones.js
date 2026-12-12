@@ -1,4 +1,4 @@
-﻿import './app.js?v=77';
+﻿import './app.js?v=80';
 
 const core = window.SAECore;
 if (!core) throw new Error('Could not initialize the shared attendance context.');

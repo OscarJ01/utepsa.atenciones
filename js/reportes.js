@@ -1,10 +1,10 @@
-﻿import './app.js?v=77';
+﻿import './app.js?v=80';
 
 const core = window.SAECore;
 if (!core) throw new Error('Could not initialize the shared Reports context.');
 if (!document.getElementById('view-reportes')) throw new Error('Reports page is missing its main view.');
 
-const { state, PROCEDURES, isAdvisorRole, getDateRangeFilter, isDateInRange, getTodayISO, formatDateDisplay, formatMonthName, escapeHtml, showToast, triggerDownload, openConfirmModal, ensureMonthsLoaded, updateMonthLoadBanners, refreshAllViews, getMonthsBetweenDates } = core;
+const { state, PROCEDURES, isAdvisorRole, getDateRangeFilter, isDateInRange, getTodayISO, formatDateDisplay, formatMonthName, escapeHtml, showToast, triggerDownload, ensureMonthsLoaded, updateMonthLoadBanners, refreshAllViews, getMonthsBetweenDates } = core;
 
 // =========================================================================
     // 10. DASHBOARD DE REPORTE MENSUAL, KPIs Y GRÁFICOS (Chart.js)
@@ -574,22 +574,17 @@ const { state, PROCEDURES, isAdvisorRole, getDateRangeFilter, isDateInRange, get
       const missing = monthsNeeded.filter((ym) => ym && !state.loadedMonths.has(ym));
       if (missing.length === 0) return;
 
-      const desc = missing.length === 1
-        ? `el mes de ${formatMonthName(missing[0])}`
-        : `${missing.length} meses (${formatMonthName(missing[missing.length - 1])} a ${formatMonthName(missing[0])})`;
-
-      openConfirmModal(
-        'Generar Reporte desde Base de Datos',
-        `El periodo elegido requiere descargar ${desc} desde Firestore. ¿Desea cargar los datos para generar las estadísticas completas?`,
-        async () => {
-          const loadedNew = await ensureMonthsLoaded(missing);
-          if (loadedNew) {
-            updateMonthLoadBanners();
-            refreshAllViews();
-            showToast('Datos del reporte cargados correctamente.', 'success');
-          }
+      const button = document.querySelector('[onclick="handleRenderMonthlyReport()"]');
+      if (button) button.disabled = true;
+      ensureMonthsLoaded(missing).then((loadedNew) => {
+        if (loadedNew) {
+          updateMonthLoadBanners();
+          refreshAllViews();
+          showToast('Datos del reporte cargados correctamente.', 'success');
         }
-      );
+      }).finally(() => {
+        if (button) button.disabled = false;
+      });
     };
     window.clearReportFilters = function () {
       document.getElementById('report-month-select').value = getTodayISO().slice(0, 7);

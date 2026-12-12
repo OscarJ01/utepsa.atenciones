@@ -1,12 +1,18 @@
-﻿import './app.js?v=77';
+﻿import './app.js?v=80';
 import './atenciones.js?v=3';
 
 const core = window.SAECore;
 if (!core) throw new Error('Could not initialize the shared registration context.');
 if (!document.getElementById('view-registro')) throw new Error('Registration page is missing its main view.');
 
-const { state, PROCEDURES, QUICK_MODULE_TAGS, QUICK_OBS_TAGS, appId, getTodayISO, getStudentMonthCounts, getAttendanceTimestampMillis, toAttendanceTimestamp, getAdvisorLatestAttendanceSummaryRef, getStudentTimelineRecordRef, createStudentTimelineRecordData, createAdvisorAttendanceSummaryData, isAdvisorRole, canUserAccessProcedure, getAllowedProceduresForCurrentUser, normalizeStudentCodeInput, isValidStudentCode, formatDateDisplay, formatTimeDisplay, escapeHtml, showToast, openConfirmModal, refreshAllViews, updateFirebaseStatusUI, bindRecordActionHandlers, firebaseSdk } = core;
+const { state, PROCEDURES, QUICK_MODULE_TAGS, QUICK_OBS_TAGS, appId, getTodayISO, getStudentMonthCounts, getAttendanceTimestampMillis, toAttendanceTimestamp, getAdvisorLatestAttendanceSummaryRef, getStudentTimelineRecordRef, getStudentTimelineCollectionRef, createStudentTimelineRecordData, createAdvisorAttendanceSummaryData, mapFirestoreRecord, isAdvisorRole, canUserAccessProcedure, getAllowedProceduresForCurrentUser, normalizeStudentCodeInput, isValidStudentCode, formatDateDisplay, formatTimeDisplay, formatMonthName, escapeHtml, showToast, openConfirmModal, refreshAllViews, updateFirebaseStatusUI, bindRecordActionHandlers, firebaseSdk } = core;
 const { collection, doc, getDoc, setDoc, updateDoc, getDocs, onSnapshot, query, where, limit, documentId, orderBy, startAfter, writeBatch, serverTimestamp } = firebaseSdk;
+
+function hasCompleteAttendanceDetails(record) {
+  return PROCEDURES.some((procedure) => Boolean(record?.tramites?.[procedure.key]))
+    && typeof record?.observaciones === 'string'
+    && record.observaciones.trim().length > 0;
+}
 
     function renderProcedureButtons() {
     const container = document.getElementById('procedures-grid');
@@ -211,12 +217,25 @@ const { collection, doc, getDoc, setDoc, updateDoc, getDocs, onSnapshot, query, 
           && advisorLatest.createdAtMillis === summaryTimestamp
           && !hasCompleteAttendanceDetails(globalSummary)
           && hasCompleteAttendanceDetails(advisorLatest);
-        const latest = advisorLatest && (
+        let latest = advisorLatest && (
           advisorLatest.createdAtMillis > summaryTimestamp
           || advisorHasBetterDetails
         )
           ? advisorLatest
           : globalSummary;
+
+        if (!latest) {
+          const timelineSnapshot = await getDocs(getStudentTimelineCollectionRef(studentCode));
+          timelineSnapshot.forEach((recordSnapshot) => {
+            const record = mapFirestoreRecord(recordSnapshot);
+            const timestamp = getAttendanceTimestampMillis(record);
+            if (!latest || timestamp > latest.createdAtMillis) {
+              latest = { found: true, recordId: record.id, fecha: record.fecha, asesor: record.asesor,
+                canalAtencion: record.canalAtencion || '', tramites: record.tramites || {},
+                observaciones: record.observaciones || '', createdAtMillis: timestamp };
+            }
+          });
+        }
 
         if (!latest && summaryReadError) throw summaryReadError;
         const result = latest || { found: false };
@@ -353,15 +372,32 @@ const { collection, doc, getDoc, setDoc, updateDoc, getDocs, onSnapshot, query, 
         alertBox.classList.remove('hidden');
         document.getElementById('repeat-alert-badge').textContent =
           isToday ? '¡Atendido HOY!' : 'Última atención';
+        let monthCount = matches.length;
+        try {
+          const timelineSnapshot = await getDocs(getStudentTimelineCollectionRef(studentCode));
+          monthCount = 0;
+          timelineSnapshot.forEach((recordSnapshot) => {
+            if ((recordSnapshot.data().fecha || '').slice(0, 7) === selectedDate.slice(0, 7)) monthCount++;
+          });
+        } catch (error) {
+          console.warn('No se pudo obtener el total mensual global del estudiante:', error);
+        }
+        if (requestId !== state.latestAttendanceRequestId) return;
         document.getElementById('repeat-alert-summary').textContent =
-          `Última atención registrada el ${formatDateDisplay(latest.fecha)} por ${latest.asesor}.`;
+          `Última atención registrada el ${formatDateDisplay(latest.fecha)} por ${latest.asesor}. ${monthCount} atención(es) en ${formatMonthName(selectedDate.slice(0, 7))}.`;
         latestAttendance.replaceChildren(detailedCard);
+        const timelineButton = document.createElement('button');
+        timelineButton.type = 'button';
+        timelineButton.className = 'mt-3 px-3 py-2 rounded-xl bg-white border border-orange-300 text-orange-900 text-xs font-bold hover:bg-orange-100 transition';
+        timelineButton.textContent = 'Ver Expediente Cronológico SAE';
+        timelineButton.addEventListener('click', () => window.openStudentTimelineModal?.(studentCode));
+        latestAttendance.appendChild(timelineButton);
       } catch (error) {
         console.error('Error al consultar el resumen de última atención:', error);
         if (requestId !== state.latestAttendanceRequestId) return;
         if (!hasLocalMatches) alertBox.classList.add('hidden');
         showToast(
-          `No se pudo consultar la última atención (${error?.code || 'error-desconocido'}).`,
+          `No se pudo consultar la última atención${error?.code ? ` (${error.code})` : ''}${error?.message ? `: ${error.message}` : '.'}`,
           'error'
         );
       } finally {
@@ -416,7 +452,16 @@ const { collection, doc, getDoc, setDoc, updateDoc, getDocs, onSnapshot, query, 
         todayMatches.length > 0 ? '¡Atendido HOY!' : 'Última atención';
 
       document.getElementById('repeat-alert-summary').textContent =
-        'Consultando la última atención registrada del estudiante.';
+        `${matches.length} atención(es) registrada(s) este mes. Consultando el total global...`;
+      getDocs(getStudentTimelineCollectionRef(clean)).then((snapshot) => {
+        if (requestId !== state.latestAttendanceRequestId) return;
+        let monthCount = 0;
+        snapshot.forEach((recordSnapshot) => {
+          if ((recordSnapshot.data().fecha || '').slice(0, 7) === targetMonth) monthCount++;
+        });
+        document.getElementById('repeat-alert-summary').textContent =
+          `${monthCount} atención(es) recibida(s) en ${formatMonthName(targetMonth)}. Consultando la última atención global...`;
+      }).catch((error) => console.warn('No se pudo obtener el total mensual global del estudiante:', error));
 
       const latestAttendance = document.getElementById('repeat-alert-history');
    latestAttendance.replaceChildren(
@@ -430,6 +475,12 @@ const { collection, doc, getDoc, setDoc, updateDoc, getDocs, onSnapshot, query, 
           observaciones: latestMatch.observaciones
         })
       );
+      const timelineButton = document.createElement('button');
+      timelineButton.type = 'button';
+      timelineButton.className = 'mt-3 px-3 py-2 rounded-xl bg-white border border-orange-300 text-orange-900 text-xs font-bold hover:bg-orange-100 transition';
+      timelineButton.textContent = 'Ver Expediente Cronológico SAE';
+      timelineButton.addEventListener('click', () => window.openStudentTimelineModal?.(clean));
+      latestAttendance.appendChild(timelineButton);
 
      if (state.currentUser) {
         state.studentLookupTimer = setTimeout(() => {
