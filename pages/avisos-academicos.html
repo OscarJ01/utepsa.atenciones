@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="../css/avisos-academicos.css?v=1" />
+  <link rel="stylesheet" href="../css/avisos-academicos.css?v=2" />
 </head>
 <body>
   <header class="topbar">
@@ -240,8 +240,25 @@
     </form>
   </dialog>
 
+  <dialog id="delete-notice-dialog" class="delete-notice-dialog">
+    <div class="delete-notice-body">
+      <div class="delete-notice-icon" aria-hidden="true">!</div>
+      <h2 class="delete-notice-heading">¿Confirmas que deseas eliminar este anuncio?</h2>
+      <p class="delete-notice-copy">El aviso dejará de aparecer para todos los usuarios. Esta acción no se puede deshacer.</p>
+      <div class="delete-notice-info">
+        <p><strong>Tipo:</strong> <span id="delete-notice-action"></span></p>
+        <p><strong>Anuncio:</strong> <span id="delete-notice-title"></span></p>
+        <p><strong>Fecha:</strong> <span id="delete-notice-date"></span></p>
+      </div>
+    </div>
+    <div class="dialog-footer delete-notice-footer">
+      <button type="button" id="delete-notice-cancel" class="button button-light">Cancelar</button>
+      <button type="button" id="delete-notice-confirm" class="button button-primary">Eliminar anuncio</button>
+    </div>
+  </dialog>
+
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="../js/avisos-academicos.js?v=5"></script>
+  <script type="module" src="../js/avisos-academicos.js?v=7"></script>
 </body>
 </html>
