@@ -10,6 +10,7 @@ import {
   initializeFirestore,
   persistentLocalCache,
   persistentMultipleTabManager,
+  getDocsFromCache,
   collection,
   doc,
   getDoc,
@@ -265,7 +266,7 @@ import {
               ? 'Este navegador no permite guardar registros pendientes sin conexión.'
               : err?.code === 'failed-precondition'
                 ? 'No se pudo habilitar el almacenamiento local de Firebase. Cierre otras pestañas de la aplicación e inténtelo de nuevo.'
-                : 'No se pudo conectar a Firebase. Revise la configuración y los proveedores de autenticación.';
+                : `No se pudo inicializar Firebase${err?.code ? ` (${err.code})` : ''}${err?.message ? `: ${err.message}` : '. Consulte la consola para más detalles.'}`;
         showToast(message, 'error');
         return false;
       }
@@ -411,6 +412,7 @@ import {
 
         state.records = merged;
         missing.forEach((ym) => state.loadedMonths.add(ym));
+        persistLoadedMonths();
         const historyCount = state.records.length.toLocaleString('es-BO');
         document.getElementById('nav-count-badge').textContent = historyCount;
         document.getElementById('sidebar-history-count').textContent = historyCount;
@@ -422,6 +424,57 @@ import {
         return false;
       } finally {
         missing.forEach((ym) => state.loadingMonths.delete(ym));
+      }
+    }
+
+    function getLoadedMonthsStorageKey(uid = state.currentUser?.uid) {
+      return uid ? `utepsa-sae-loaded-months:${uid}` : '';
+    }
+
+    function persistLoadedMonths() {
+      const key = getLoadedMonthsStorageKey();
+      if (!key) return;
+      try {
+        window.localStorage.setItem(key, JSON.stringify(Array.from(state.loadedMonths).sort()));
+      } catch (error) {
+        console.warn('No se pudieron guardar los meses consultados:', error);
+      }
+    }
+
+    async function restoreLoadedMonthsFromCache(user) {
+      const key = getLoadedMonthsStorageKey(user.uid);
+      if (!key || !state.firebase.db) return;
+      let savedMonths = [];
+      try {
+        const parsed = JSON.parse(window.localStorage.getItem(key) || '[]');
+        savedMonths = Array.isArray(parsed) ? parsed.filter((month) => /^\d{4}-\d{2}$/.test(month)) : [];
+      } catch (error) {
+        console.warn('No se pudo recuperar la lista de meses consultados:', error);
+      }
+      if (savedMonths.length === 0) return;
+
+      const recordsRef = collection(state.firebase.db, 'artifacts', appId, 'public', 'data', 'atenciones');
+      const cachedRecords = [];
+      const restoredMonths = [];
+      for (let i = 0; i < savedMonths.length; i += 10) {
+        const chunk = savedMonths.slice(i, i + 10);
+        const cachedQuery = (user.role === 'Asesor' || user.role === 'Asesor Especial')
+          ? query(recordsRef, where('asesorUid', '==', user.uid), where('mesAnio', 'in', chunk))
+          : query(recordsRef, where('mesAnio', 'in', chunk));
+        try {
+          const snapshot = await getDocsFromCache(cachedQuery);
+          snapshot.forEach((docSnapshot) => cachedRecords.push(mapFirestoreRecord(docSnapshot)));
+          restoredMonths.push(...chunk);
+        } catch (error) {
+          console.warn('No se pudo restaurar un periodo desde la caché local:', error);
+        }
+      }
+
+      state.records = cachedRecords;
+      restoredMonths.forEach((month) => state.loadedMonths.add(month));
+      if (cachedRecords.length > 0) {
+        state.records.sort((a, b) => b.fecha.localeCompare(a.fecha) || (b.createdAt || 0) - (a.createdAt || 0));
+        populateDynamicFilters();
       }
     }
 
@@ -747,6 +800,20 @@ import {
       state.firebase.connected = false;
       state.records = [];
       state.loadedMonths.clear();
+      state.currentUser = {
+        uid: authUser.uid,
+        name,
+        email: authUser.email || emailFallback,
+        phone,
+        role
+      };
+      try {
+        await restoreLoadedMonthsFromCache(state.currentUser);
+      } catch (cacheError) {
+        console.error('No se pudo restaurar la caché de historial; se continuará con la sesión en línea:', cacheError);
+        state.loadedMonths.clear();
+        state.records = [];
+      }
       state.latestAttendanceLookup = { key: '', promise: null };
       state.latestAttendanceRequestId += 1;
       updateFirebaseStatusUI(false, state.firebase.app?.options.projectId, true);
@@ -1412,6 +1479,11 @@ import {
     }
 
     function populateDynamicFilters() {
+      const monthLabel = (ym) => {
+        const [year, month] = String(ym || '').split('-');
+        const monthIndex = Number.parseInt(month, 10) - 1;
+        return `${MONTH_NAMES_ES[monthIndex] || month || ym} ${year || ''}`.trim();
+      };
       const currentMonth = getTodayISO().slice(0, 7);
       const monthsSet = new Set([currentMonth, ...getRecentMonthsList(12)]);
       const advisorsSet = new Set();
@@ -1429,7 +1501,7 @@ import {
         const previousMonth = histMonth.value;
         const hadPreviousSelection = histMonth.options.length > 1;
         histMonth.innerHTML = '<option value="ALL">Todos los meses</option>' +
-          sortedMonths.map((month) => `<option value="${escapeHtml(month)}">${escapeHtml(formatMonthName(month))}</option>`).join('');
+          sortedMonths.map((month) => `<option value="${escapeHtml(month)}">${escapeHtml(monthLabel(month))}</option>`).join('');
         histMonth.value = hadPreviousSelection && (previousMonth === 'ALL' || sortedMonths.includes(previousMonth))
           ? previousMonth
           : currentMonth;
@@ -1470,7 +1542,7 @@ import {
       const repMonth = document.getElementById('report-month-select');
       if (repMonth) {
         const previousMonth = repMonth.value;
-        repMonth.innerHTML = sortedMonths.map((month) => `<option value="${escapeHtml(month)}">${escapeHtml(formatMonthName(month))}</option>`).join('');
+        repMonth.innerHTML = sortedMonths.map((month) => `<option value="${escapeHtml(month)}">${escapeHtml(monthLabel(month))}</option>`).join('');
         repMonth.value = sortedMonths.includes(previousMonth) ? previousMonth : currentMonth;
       }
       const repAdv = document.getElementById('report-advisor-select');
@@ -1740,6 +1812,7 @@ window.SAECore = Object.freeze({
     getAuth,
     getDoc,
     getDocs,
+    getDocsFromCache,
     initializeApp,
     onSnapshot,
     orderBy,

@@ -1,4 +1,4 @@
-﻿import './app.js?v=77';
+﻿import './app.js?v=80';
 
 const core = window.SAECore;
 if (!core) throw new Error('No se pudo inicializar el contexto compartido del SAE.');
