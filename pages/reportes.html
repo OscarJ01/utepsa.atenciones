@@ -1,0 +1,604 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reportes y KPI | UTEPSA SAE</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="../config/tailwind.config.js"></script>
+  <!-- Chart.js para gráficos interactivos de reportes mensuales -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Fuente Institucional Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="../css/styles.css?v=2" />
+  <link rel="stylesheet" href="../css/reportes.css?v=1" />
+</head>
+<body data-page="reportes" class="min-h-screen flex flex-col antialiased selection:bg-[#C8102E] selection:text-white">
+
+  <!-- ===================================================================== -->
+  <!-- CONTENEDOR DE NOTIFICACIONES TOAST (Reemplaza cualquier alert/confirm) -->
+  <!-- ===================================================================== -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0 no-print"></div>
+  <div id="academic-notification-container" class="no-print" aria-live="polite" style="position:fixed;right:1rem;bottom:1rem;z-index:60;width:min(30rem,calc(100vw - 2rem));max-height:72vh;overflow-y:auto;display:flex;flex-direction:column;gap:.75rem;pointer-events:none"></div>
+
+  <!-- ===================================================================== -->
+  <!-- 1. PANTALLA DE LOGIN INSTITUCIONAL UTEPSA                             -->
+  <!-- ===================================================================== -->
+  <section id="app-loading-screen" class="min-h-screen flex flex-col items-center justify-center gap-4 bg-slate-50" role="status" aria-live="polite">
+    <div class="w-12 h-12 rounded-full border-4 border-slate-200 border-t-[#C8102E] animate-spin"></div>
+    <div class="text-center">
+      <p class="font-bold text-slate-800">UTEPSA SAE</p>
+      <p class="mt-1 text-sm text-slate-500">Verificando tu sesión...</p>
+    </div>
+  </section>
+    <!-- 2. APLICACIÓN PRINCIPAL (DASHBOARD + REGISTRO + HISTORIAL)            -->
+  <!-- ===================================================================== -->
+  <div id="app-shell" class="hidden min-h-screen flex-col">
+
+    <!-- Encabezado Exclusivo para Impresión Ejecutiva -->
+    <div class="hidden print-only border-b-2 border-[#C8102E] pb-4 mb-6">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <img src="../assets/logo-utepsa.png" alt="Logo UTEPSA" class="w-12 h-12 object-contain" />
+          <div>
+            <h1 class="text-xl font-black text-[#C8102E]">UTEPSA - SERVICIOS DE ATENCIÓN ESTUDIANTIL (SAE)</h1>
+            <p class="text-xs text-slate-600 font-semibold">Reporte Ejecutivo Mensual de Atenciones y Trámites Estudiantiles</p>
+          </div>
+        </div>
+    <div class="text-right text-xs text-slate-600">
+          <p id="print-meta-period" class="font-bold text-slate-900">Periodo: -</p>
+          <p id="print-meta-advisor">Asesor: -</p>
+          <p id="print-meta-channel">Canal: Todos los canales</p>
+          <p id="print-meta-date">Generado: -</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Barra de Navegación Superior Institucional -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm no-print">
+      <div class="max-w-[1440px] mx-auto px-4 sm:px-6 min-h-[64px] py-2 sm:h-16 sm:py-0 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+        
+        <!-- Logo y Título Institucional -->
+        <div class="flex items-center gap-3 min-w-0">
+          <button type="button" id="sidebar-menu-trigger" onclick="toggleSidebarMenu()" aria-expanded="false" aria-controls="sae-side-menu" aria-label="Abrir menú de navegación" title="Abrir menú" class="w-9 h-9 shrink-0 inline-flex items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:text-[#C8102E] hover:bg-red-50 hover:border-red-100 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <div class="flex items-center gap-2.5">
+            <img src="../assets/logo-utepsa.png" alt="Logo UTEPSA" class="w-9 h-9 shrink-0 object-contain" />
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="font-black text-lg tracking-tight text-[#C8102E]">UTEPSA</span>
+                <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-[#63666A] text-white rounded-md">SAE</span>
+              </div>
+              <p class="hidden xl:block text-[10px] text-slate-400 font-medium">Educar para Emprender y Servir</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Navegación Principal de Pestañas -->
+        <nav class="hidden" aria-hidden="true">
+          <button type="button" onclick="switchTab('registro')" id="nav-tab-registro" class="px-4 py-2 rounded-lg text-xs font-bold transition flex items-center gap-2 bg-[#C8102E] text-white shadow-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+            <span>Registro Rápido</span>
+          </button>
+          <button type="button" onclick="switchTab('historial')" id="nav-tab-historial" class="px-4 py-2 rounded-lg text-xs font-bold transition flex items-center gap-2 text-slate-600 hover:text-slate-900">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.375 19.5h17.25m-17.25 0a1.125 1.125 0 01-1.125-1.125M3.375 19.5h7.5c.621 0 1.125-.504 1.125-1.125m-9.75 0V5.625m0 12.75v-1.5c0-.621.504-1.125 1.125-1.125m18.375 2.625V5.625m0 12.75c0 .621-.504 1.125-1.125 1.125m1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125m0 3.75h-7.5A1.125 1.125 0 0112 18.375m9.75-12.75c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125m19.5 0v1.5c0 .621-.504 1.125-1.125 1.125M2.25 5.625v1.5c0 .621.504 1.125 1.125 1.125m0 0h17.25"/></svg>
+            <span>Historial</span>
+            <span id="nav-count-badge" class="px-1.5 py-0.5 text-[10px] rounded-full bg-slate-200 text-slate-700 font-extrabold">0</span>
+          </button>
+         <button type="button" onclick="switchTab('reportes')" id="nav-tab-reportes" class="px-4 py-2 rounded-lg text-xs font-bold transition flex items-center gap-2 text-slate-600 hover:text-slate-900">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z"/></svg>
+            <span>Reporte Mensual y KPIs</span>
+          </button>
+         <a href="./avisos-academicos.html" class="px-4 py-2 rounded-lg text-xs font-bold transition flex items-center gap-2 text-slate-600 hover:text-[#C8102E] hover:bg-white">
+           <span aria-hidden="true">▣</span>
+           <span>Avisos</span>
+         </a>
+          <button type="button" onclick="switchTab('asesores')" id="nav-tab-asesores" class="hidden px-4 py-2 rounded-lg text-xs font-bold transition flex items-center gap-2 text-slate-600 hover:text-slate-900">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z"/></svg>
+            <span>Asesores</span>
+          </button>
+        </nav>
+
+        <!-- Perfil de Usuario, Estado de Conexión y Salir -->
+        <div class="flex items-center gap-2 sm:gap-3">
+          <div id="channel-mode-control" class="hidden">
+            <button type="button" id="channel-mode-toggle" role="switch" aria-checked="false" aria-label="Canal de atención: Plataforma" onclick="toggleChannelMode()" class="inline-flex items-center gap-2 px-2.5 py-2 rounded-xl text-[10px] sm:text-xs font-bold border bg-slate-50 text-[#C8102E] border-slate-200 hover:bg-slate-100 transition">
+              <span id="channel-mode-indicator" class="w-2.5 h-2.5 rounded-full bg-[#C8102E]"></span>
+              <span id="channel-mode-label">Plataforma</span>
+            </button>
+          </div>
+          <div title="Estado de conexión con Firebase" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+            <span id="header-fb-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+            <span id="header-fb-text">Local</span>
+          </div>
+
+          <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl">
+            <div class="w-7 h-7 rounded-lg bg-[#C8102E] text-white font-bold text-xs flex items-center justify-center uppercase" id="user-avatar-initials">OV</div>
+            <div class="hidden sm:block leading-tight">
+              <p id="header-user-name" class="text-xs font-bold text-slate-800">Oscar Vargas</p>
+              <p id="header-user-role" class="text-[10px] font-semibold text-[#63666A] uppercase">Asesor SAE</p>
+            </div>
+          </div>
+
+          <button type="button" onclick="confirmLogout()" title="Cerrar Sesión" class="p-2 rounded-xl text-slate-500 hover:text-[#C8102E] hover:bg-red-50 transition border border-transparent hover:border-red-100">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9"/></svg>
+          </button>
+        </div>
+      </div>
+
+    <!-- Barra de Navegación Móvil -->
+      <div id="mob-nav-grid" class="hidden" aria-hidden="true">
+        <button type="button" onclick="switchTab('registro')" id="mob-tab-registro" class="py-2.5 text-xs font-bold text-[#C8102E] border-b-2 border-[#C8102E] bg-white">
+          + Registro
+        </button>
+        <button type="button" onclick="switchTab('historial')" id="mob-tab-historial" class="py-2.5 text-xs font-bold text-slate-600">
+          Historial
+        </button>
+        <button type="button" onclick="switchTab('reportes')" id="mob-tab-reportes" class="py-2.5 text-xs font-bold text-slate-600">
+          Reportes KPI
+        </button>
+        <a href="./avisos-academicos.html" class="py-2.5 text-center text-xs font-bold text-slate-600 hover:text-[#C8102E]">
+          Avisos
+        </a>
+        <button type="button" onclick="switchTab('asesores')" id="mob-tab-asesores" class="hidden py-2.5 text-xs font-bold text-slate-600">
+          Asesores
+        </button>
+      </div>
+    </header>
+
+    <button type="button" id="sae-sidebar-backdrop" class="sae-sidebar-backdrop no-print" aria-label="Cerrar menú lateral" aria-hidden="true" tabindex="-1" onclick="closeSidebarMenu()"></button>
+    <aside id="sae-side-menu" class="sae-sidebar-menu no-print" role="dialog" aria-modal="true" aria-labelledby="sae-sidebar-title" aria-hidden="true">
+      <div class="flex items-center justify-between gap-3 px-5 pt-5 pb-4 border-b border-slate-200">
+        <div class="flex items-center gap-3 min-w-0">
+          <img src="../assets/logo-utepsa.png" alt="" class="w-10 h-10 shrink-0 object-contain" />
+          <div class="min-w-0">
+            <p id="sae-sidebar-title" class="text-sm font-black tracking-wide text-slate-900">UTEPSA <span class="text-[#C8102E]">SAE</span></p>
+            <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Atención estudiantil</p>
+          </div>
+        </div>
+        <button type="button" id="sidebar-menu-close" onclick="closeSidebarMenu()" aria-label="Cerrar menú" class="w-9 h-9 shrink-0 inline-flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+
+      <div class="px-4 py-4">
+        <div class="flex items-center gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-200">
+          <div id="sidebar-user-initials" class="w-10 h-10 shrink-0 rounded-xl bg-[#C8102E] text-white text-xs font-black flex items-center justify-center">US</div>
+          <div class="min-w-0">
+            <p id="sidebar-user-name" class="truncate text-sm font-bold text-slate-800">Usuario SAE</p>
+            <p id="sidebar-user-role" class="truncate text-[10px] font-bold uppercase tracking-wide text-slate-500">Usuario</p>
+          </div>
+        </div>
+      </div>
+
+      <nav class="px-3 pb-5 overflow-y-auto" aria-label="Secciones del sistema">
+        <p class="px-3 pb-2 text-[10px] font-extrabold uppercase tracking-[0.16em] text-slate-400">Menú principal</p>
+        <div class="space-y-1">
+          <button type="button" data-sidebar-tab="registro" onclick="switchTab('registro')" aria-current="page" class="sidebar-link is-active">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m7-7H5"/></svg>
+            <span>Registro rápido</span>
+          </button>
+          <button type="button" data-sidebar-tab="historial" onclick="switchTab('historial')" class="sidebar-link">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 12a8.25 8.25 0 1 0 2.42-5.83L3.75 8.25M3.75 4.5v3.75H7.5M12 7.5v4.5l3 1.5"/></svg>
+            <span class="flex-1 text-left">Historial</span>
+            <span id="sidebar-history-count" class="min-w-6 px-1.5 py-0.5 text-[10px] rounded-full bg-slate-100 text-slate-600 font-extrabold text-center">0</span>
+          </button>
+          <button type="button" data-sidebar-tab="reportes" onclick="switchTab('reportes')" class="sidebar-link">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 19.5h15m-12-3v-4.5m4.5 4.5V6m4.5 10.5V9"/></svg>
+            <span>Reportes y KPI</span>
+          </button>
+          <a href="./avisos-academicos.html" class="sidebar-link">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M7.5 3.75h6.75L19.5 9v10.5a.75.75 0 0 1-.75.75h-10.5a.75.75 0 0 1-.75-.75V4.5a.75.75 0 0 1 .75-.75zm6.75 0V9h5.25M9 13h6m-6 3h6"/></svg>
+            <span>Avisos académicos</span>
+            <svg class="w-4 h-4 ml-auto text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m9 18 6-6-6-6"/></svg>
+          </a>
+          <button type="button" id="sidebar-tab-asesores" data-sidebar-tab="asesores" onclick="switchTab('asesores')" class="sidebar-link hidden">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16 19h6v-1a4 4 0 0 0-6.35-3.23M16 19H8m8 0v-1a6 6 0 0 0-12 0v1h4m8-11a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm5 2a2 2 0 1 1-4 0 2 2 0 0 1 4 0z"/></svg>
+            <span>Asesores</span>
+          </button>
+        </div>
+      </nav>
+    </aside>
+
+   <!-- Banner de alerta sin conexión a internet -->
+    <div id="offline-warning-banner" class="hidden bg-amber-500 text-white px-4 py-2 text-xs font-bold shadow-sm no-print">
+      <div class="max-w-7xl mx-auto flex items-center justify-center gap-2 text-center">
+        <span class="w-2 h-2 rounded-full bg-white animate-ping shrink-0"></span>
+        <span>Sin conexión a internet: los registros se están guardando localmente en este equipo. No cierre esta pestaña hasta que vuelva a aparecer "Firebase Live".</span>
+      </div>
+    </div>
+
+    <!-- =====================================================================
+         CONTENIDO PRINCIPAL
+         ===================================================================== -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+      <!-- ================================================================= -->
+      <!-- VISTA C: DASHBOARD DE REPORTE MENSUAL E INDICADORES (KPIs)        -->
+      <!-- ================================================================= -->
+      <section id="view-reportes" class="space-y-6 animate-fade-in">
+        <div class="month-demand-banner no-print bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 text-xs text-amber-900">
+            <span class="px-2 py-0.5 rounded-md bg-amber-200/80 font-extrabold uppercase text-[10px]">Modo Ahorro</span>
+            <span>Los gráficos actuales reflejan solo el movimiento de <strong>hoy</strong>.</span>
+          </div>
+          <button type="button" onclick="promptLoadFullMonth(null, true)" class="px-3.5 py-1.5 rounded-xl bg-[#C8102E] hover:bg-[#9E0B22] text-white text-xs font-bold shadow-sm transition">
+            Generar Reporte del Mes Completo
+          </button>
+        </div>
+        
+        <!-- Barra Superior de Filtros del Reporte Mensual y Exportación -->
+        <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-4 no-print">
+          <div>
+            <h2 id="report-title" class="text-lg font-extrabold text-slate-800">Reporte mensual de atención SAE</h2>
+            <p class="text-xs text-slate-500">Análisis estadístico de demanda estudiantil, picos y productividad por asesor según el periodo seleccionado</p>
+          </div>
+
+          <div class="flex flex-wrap items-end gap-2.5">
+            <div>
+              <label class="sr-only" for="report-month-select">Mes de Reporte</label>
+              <select id="report-month-select" class="px-3.5 py-2 rounded-xl border-2 border-slate-200 text-xs font-bold text-slate-800 bg-slate-50 focus:outline-none focus:border-[#C8102E]">
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 mb-1" for="report-date-from">Desde</label>
+              <input type="date" id="report-date-from" aria-label="Fecha desde del reporte" class="px-3 py-2 rounded-xl border-2 border-slate-200 text-xs font-bold text-slate-800 bg-slate-50 focus:outline-none focus:border-[#C8102E]" />
+            </div>
+
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 mb-1" for="report-date-to">Hasta</label>
+              <input type="date" id="report-date-to" aria-label="Fecha hasta del reporte" class="px-3 py-2 rounded-xl border-2 border-slate-200 text-xs font-bold text-slate-800 bg-slate-50 focus:outline-none focus:border-[#C8102E]" />
+            </div>
+
+            <div>
+              <label class="sr-only" for="report-advisor-select">Asesor</label>
+              <select id="report-advisor-select" class="px-3.5 py-2 rounded-xl border-2 border-slate-200 text-xs font-bold text-slate-800 bg-slate-50 focus:outline-none focus:border-[#C8102E]">
+                <option value="ALL">Todos los Asesores (Global)</option>
+              </select>
+            </div>
+
+          <button type="button" onclick="handleRenderMonthlyReport()" class="px-4 py-2 rounded-xl bg-[#C8102E] hover:bg-[#9E0B22] text-white text-xs font-bold transition">Buscar</button>
+            <button type="button" onclick="clearReportFilters()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">Limpiar</button>
+
+            <button type="button" onclick="exportToExcelXLS('reporte')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
+              <span>Exportar Excel UTEPSA</span>
+            </button>
+
+            <button type="button" onclick="printExecutiveReport()" class="px-4 py-2 rounded-xl bg-[#C8102E] hover:bg-[#9E0B22] text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0110.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0l.229 2.523a1.125 1.125 0 01-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0021 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 00-1.913-.247M6.34 18H5.25A2.25 2.25 0 013 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 011.913-.247m10.5 0a48.536 48.536 0 00-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5zm-3 0h.008v.008H15V10.5z"/></svg>
+              <span>Imprimir Reporte Ejecutivo</span>
+            </button>
+          </div>
+       <p id="report-range-error" class="hidden w-full text-xs font-semibold text-[#C8102E]">La fecha inicial no puede ser posterior a la fecha final.</p>
+          <p class="w-full text-[10px] text-slate-400">Configure los filtros y pulse Buscar. Si indica fechas, el rango tiene prioridad sobre el mes e incluye ambas fechas.</p>
+        </div>
+
+        <div class="bg-white px-5 py-3.5 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3 no-print">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-extrabold text-slate-600 uppercase tracking-wider mr-1">Filtrar por canal:</span>
+            <button type="button" id="report-channel-btn-ALL" onclick="setReportChannelFilter('ALL')" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold border bg-slate-800 text-white border-slate-800 shadow-sm transition">
+              <span>Todos los canales</span>
+            </button>
+            <button type="button" id="report-channel-btn-plataforma" onclick="setReportChannelFilter('plataforma')" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold border bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100 transition">
+              <span id="report-channel-dot-plataforma" class="w-2 h-2 rounded-full bg-[#C8102E]"></span>
+              <span>Solo Plataforma</span>
+            </button>
+            <button type="button" id="report-channel-btn-wati" onclick="setReportChannelFilter('wati')" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold border bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100 transition">
+              <span id="report-channel-dot-wati" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+              <span>Solo WATI</span>
+            </button>
+          </div>
+          <span id="report-channel-status-badge" class="px-3 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200">Mostrando todos los canales</span>
+        </div>
+
+        <!-- Selector de secciones visibles para pantalla e impresión -->
+        <div class="bg-white px-5 py-3.5 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3 no-print">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-extrabold text-slate-600 uppercase tracking-wider mr-1">Secciones a mostrar / imprimir:</span>
+            <button type="button" id="sec-toggle-kpis" onclick="toggleReportSection('kpis')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border bg-[#FDF2F4] text-[#C8102E] border-red-200 transition">
+              <span>✓ Tarjetas KPI</span>
+            </button>
+            <button type="button" id="sec-toggle-tramites" onclick="toggleReportSection('tramites')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border bg-[#FDF2F4] text-[#C8102E] border-red-200 transition">
+              <span>✓ Trámites (Gráfico y Tabla)</span>
+            </button>
+            <button type="button" id="sec-toggle-diario" onclick="toggleReportSection('diario')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border bg-[#FDF2F4] text-[#C8102E] border-red-200 transition">
+              <span>✓ Evolución Diaria</span>
+            </button>
+            <button type="button" id="sec-toggle-asesores" onclick="toggleReportSection('asesores')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border bg-[#FDF2F4] text-[#C8102E] border-red-200 transition">
+              <span>✓ Asesores y Horarios</span>
+            </button>
+            <button type="button" id="sec-toggle-congelamientos" onclick="toggleReportSection('congelamientos')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border bg-[#FDF2F4] text-[#C8102E] border-red-200 transition">
+            <span>✓ Retiro / Congelamiento</span>
+          </button>
+        </div>
+       <div class="flex items-center gap-1.5">
+            <button type="button" onclick="setReportSectionsPreset('ALL')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition">
+              Mostrar todo
+            </button>
+            <button type="button" onclick="setReportSectionsPreset('CONG_ONLY')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition">
+              Solo Retiro / Congelamiento
+            </button>
+          </div>
+        </div>
+
+        <!-- Bloque 1: Tarjetas KPI Principales y Canales -->
+        <div id="report-section-kpis" class="space-y-6">
+        <!-- 5 Tarjetas KPI Principales -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 print-break-inside-avoid">
+
+          <!-- KPI 0: Total Atendidos Hoy (Asesor: propias | Admin: general + propias) -->
+          <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-1.5 mb-2">
+                <span id="kpi-today-label" class="text-xs font-bold text-slate-500 uppercase tracking-wider">Atendidos Hoy</span>
+                <span id="kpi-today-scope-badge" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-100 text-slate-700">Hoy</span>
+              </div>
+              <p id="kpi-today-attentions" class="text-3xl font-black text-slate-900">0</p>
+            </div>
+            <p id="kpi-today-breakdown" class="text-xs text-slate-500 mt-3 font-semibold truncate">Fecha actual</p>
+          </div>
+          
+          <!-- KPI 1: Total de Atenciones del Mes + Meta 1000-1500 -->
+          <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between mb-2">
+              <span id="kpi-total-label" class="text-xs font-bold text-slate-500 uppercase tracking-wider">Total de atenciones del mes</span>
+              <span id="kpi-goal-badge" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#FDF2F4] text-[#C8102E]">Meta: 1,000-1,500</span>
+            </div>
+            <p id="kpi-total-attentions" class="text-3xl font-black text-slate-900">0</p>
+            <div class="mt-3">
+              <div class="flex justify-between text-[11px] font-semibold text-slate-500 mb-1">
+                <span id="kpi-goal-caption">Cumplimiento meta</span>
+                <span id="kpi-goal-pct" class="text-[#C8102E] font-bold">0%</span>
+              </div>
+              <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                <div id="kpi-goal-bar" class="h-full bg-[#C8102E] rounded-full transition-all duration-500" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- KPI 2: Estudiantes Únicos vs Re-consultas -->
+          <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Estudiantes Únicos</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-orange-100 text-orange-800">Re-consultas</span>
+            </div>
+            <div class="flex items-baseline gap-2.5">
+              <p id="kpi-unique-students" class="text-3xl font-black text-slate-900">0</p>
+              <span id="kpi-repeat-count" class="text-xs font-bold text-orange-600">+0 re-consultas</span>
+            </div>
+            <p id="kpi-repeat-rate" class="text-xs text-slate-500 mt-3 font-medium">0% de atenciones recurrentes en el mes</p>
+          </div>
+
+         <!-- KPI 3: Trámite Más Solicitado -->
+          <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Trámite Más Solicitado</span>
+              <span id="kpi-top-procedure-dot" class="w-2.5 h-2.5 rounded-full bg-[#C8102E]"></span>
+            </div>
+            <p id="kpi-top-procedure" class="text-xl font-black text-[#C8102E] truncate mt-1">-</p>
+            <p id="kpi-top-procedure-stats" class="text-xs text-slate-600 font-semibold mt-3">0 solicitudes (0% del total)</p>
+          </div>
+
+          <!-- KPI 4: Promedio Diario de Atención -->
+          <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Promedio Diario</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-100 text-[#63666A]">Días activos</span>
+            </div>
+            <div class="flex items-baseline gap-2">
+              <p id="kpi-daily-avg" class="text-3xl font-black text-slate-900">0</p>
+              <span class="text-xs font-semibold text-slate-500">est. / día</span>
+            </div>
+            <p id="kpi-peak-day" class="text-xs text-slate-500 mt-3 font-medium truncate">Día pico: -</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 print-break-inside-avoid">
+          <div id="kpi-card-platform" class="bg-white p-4 rounded-2xl border border-red-200 shadow-sm transition-all duration-200">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-[#C8102E]"></span>
+                <span class="text-xs font-bold text-[#C8102E] uppercase tracking-wider">Atenciones por plataforma</span>
+              </div>
+              <span id="kpi-badge-platform" class="hidden px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#C8102E] text-white">Seleccionado</span>
+            </div>
+            <div class="flex items-baseline gap-2 mt-2">
+              <p id="kpi-channel-platform-count" class="text-2xl font-black text-slate-800">0</p>
+              <span id="kpi-channel-platform-pct" class="text-xs font-bold text-[#C8102E]">0%</span>
+            </div>
+            <div class="w-full h-2 bg-[#FDF2F4] rounded-full overflow-hidden mt-2">
+              <div id="kpi-channel-platform-bar" class="h-full bg-[#C8102E] rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+          </div>
+          <div id="kpi-card-wati" class="bg-white p-4 rounded-2xl border border-emerald-200 shadow-sm transition-all duration-200">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                <span class="text-xs font-bold text-emerald-700 uppercase tracking-wider">Atenciones por WATI</span>
+              </div>
+              <span id="kpi-badge-wati" class="hidden px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-600 text-white">Seleccionado</span>
+            </div>
+            <div class="flex items-baseline gap-2 mt-2">
+              <p id="kpi-channel-wati-count" class="text-2xl font-black text-slate-800">0</p>
+              <span id="kpi-channel-wati-pct" class="text-xs font-bold text-emerald-700">0%</span>
+            </div>
+            <div class="w-full h-2 bg-emerald-50 rounded-full overflow-hidden mt-2">
+             <div id="kpi-channel-wati-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+        </div>
+
+        <!-- Fila de Gráficos 1: Ranking Horizontal de Trámites (7 cols) + Tabla Resumen Demanda (5 cols) -->
+        <div id="report-section-tramites" class="grid grid-cols-1 lg:grid-cols-12 gap-6 print-break-inside-avoid">
+          <div class="lg:col-span-7 bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h3 class="text-base font-extrabold text-slate-800">¿Qué más pidieron los estudiantes?</h3>
+              <p class="text-xs text-slate-500">Ranking de los 12 trámites oficiales marcados con (X) en el periodo</p>
+              </div>
+              <span id="total-marks-badge" class="px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-extrabold">0 trámites</span>
+            </div>
+            <div class="h-80 w-full relative">
+              <canvas id="chart-procedures"></canvas>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 bg-white p-6 rounded-3xl border border-slate-200 shadow-sm flex flex-col">
+                <h3 class="text-base font-extrabold text-slate-800 mb-1">Desglose porcentual de solicitudes</h3>
+            <p class="text-xs text-slate-500 mb-4">Participación sobre el total de trámites y % de estudiantes</p>
+            <div class="overflow-y-auto flex-1 max-h-80 pr-1">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 text-slate-600 font-bold uppercase text-[10px] sticky top-0">
+                  <tr>
+                    <th class="py-2 px-2.5 rounded-l-lg">Trámite</th>
+                    <th class="py-2 px-2 text-right">Cant. (X)</th>
+                    <th class="py-2 px-2.5 text-right rounded-r-lg">% Demanda</th>
+                  </tr>
+                </thead>
+                <tbody id="report-procedures-table" class="divide-y divide-slate-100">
+                  <!-- Renderizado dinámico -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+    <!-- Fila de Gráficos 2: Evolución Diaria -->
+        <div id="report-section-diario" class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm print-break-inside-avoid">
+          <div class="mb-4">
+            <h3 class="text-base font-extrabold text-slate-800">Evolución diaria de las atenciones del mes</h3>
+            <p class="text-xs text-slate-500">Identificación de picos de demanda (inicio de módulo y fechas límite)</p>
+          </div>
+          <div class="h-72 w-full relative">
+            <canvas id="chart-daily-trend"></canvas>
+          </div>
+        </div>
+
+       <!-- Gráficos comparativos: Asesores y Franja Horaria -->
+        <div id="report-section-asesores" class="grid grid-cols-1 lg:grid-cols-2 gap-6 print-break-inside-avoid">
+          <div class="bg-white rounded-3xl shadow-sm border border-slate-200/80 p-5">
+            <div class="mb-3">
+              <h3 id="report-advisors-title" class="text-sm font-extrabold text-slate-900">Comparativa de atenciones por asesor</h3>
+              <p id="report-advisors-description" class="text-xs text-slate-500">Distribución de carga operativa entre asesores SAE</p>
+            </div>
+            <div class="h-60">
+              <canvas id="chart-advisors"></canvas>
+            </div>
+            <div id="advisors-percentage-summary" class="mt-3 pt-3 border-t border-slate-100 flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <div class="bg-white rounded-3xl shadow-sm border border-slate-200/80 p-5">
+            <div class="flex items-start justify-between gap-2 mb-3">
+              <div>
+                <h3 class="text-sm font-extrabold text-slate-900">Distribución por Franja Horaria</h3>
+                <p class="text-xs text-slate-500">Volumen de atenciones por hora del día (07:00 – 22:00)</p>
+              </div>
+              <span id="kpi-peak-hour-badge" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-slate-100 text-slate-600 shrink-0">Hora pico: -</span>
+            </div>
+            <div class="h-60">
+              <canvas id="chart-hourly"></canvas>
+            </div>
+          </div>
+        </div>
+
+      <!-- Reporte Específico de Retiro / Congelamiento (Cartas y Aranceles) -->
+      <div id="report-section-congelamientos" class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-5 print-break-inside-avoid">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-[#C8102E]"></span>
+              <h3 class="text-base font-extrabold text-slate-800">Reporte Específico de Retiro / Congelamiento</h3>
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5">Control de cartas recepcionadas y desglose por arancel (Retiro Gratis, 300 Bs y 500 Bs)</p>
+          </div>
+          <button type="button" onclick="exportCongelamientosExcel()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5 no-print">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
+            <span>Exportar Excel Retiro / Congelamiento</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+            <p class="text-[11px] font-bold text-slate-500 uppercase">Total Retiro / Congel.</p>
+              <p id="cong-kpi-total" class="text-2xl font-black text-slate-900 mt-1">0</p>
+              <p id="cong-kpi-share" class="text-[11px] text-slate-500 mt-1">0% del total de atenciones</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200/80">
+              <p class="text-[11px] font-bold text-emerald-800 uppercase">Cartas Recepcionadas</p>
+              <p id="cong-kpi-cartas" class="text-2xl font-black text-emerald-700 mt-1">0 / 0</p>
+              <p id="cong-kpi-cartas-pct" class="text-[11px] text-emerald-700 font-semibold mt-1">0% con carta entregada</p>
+            </div>
+           <div class="p-4 rounded-2xl bg-sky-50/60 border border-sky-200/80">
+              <p class="text-[11px] font-bold text-sky-800 uppercase">Retiros Gratis (0 Bs)</p>
+              <p id="cong-kpi-gratis" class="text-2xl font-black text-sky-700 mt-1">0</p>
+              <p id="cong-kpi-gratis-pct" class="text-[11px] text-sky-700 font-semibold mt-1">0% de retiros/congelamientos</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-[#FDF2F4] border border-red-200">
+              <p class="text-[11px] font-bold text-[#C8102E] uppercase">Con Arancel (300 / 500)</p>
+              <p id="cong-kpi-pagados" class="text-2xl font-black text-[#C8102E] mt-1">0</p>
+              <p id="cong-kpi-pagados-desglose" class="text-[11px] text-[#C8102E] font-semibold mt-1">0 de 300 Bs · 0 de 500 Bs</p>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead class="bg-slate-50 text-slate-600 font-bold uppercase text-[10px] border-y border-slate-200">
+                <tr>
+                  <th class="py-2.5 px-3">Modalidad / Arancel</th>
+                  <th class="py-2.5 px-3 text-right">Cantidad</th>
+                  <th class="py-2.5 px-3 text-right">% del Total</th>
+                  <th class="py-2.5 px-3 text-right">Cartas Recibidas</th>
+                  <th class="py-2.5 px-3 text-right">Sin Carta</th>
+                </tr>
+              </thead>
+              <tbody id="cong-report-table-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+      <!-- Pie exclusivo para Impresión Ejecutiva -->
+        <div class="hidden print-only pt-10 mt-8 border-t border-slate-300 grid grid-cols-2 gap-12 text-center text-xs text-slate-700">
+          <div>
+            <div class="border-t border-slate-500 w-56 mx-auto pt-2 font-bold">Firma Asesor SAE</div>
+          </div>
+          <div>
+            <div class="border-t border-slate-500 w-56 mx-auto pt-2 font-bold">V°B° Jefatura / Coordinación SAE UTEPSA</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      </main>
+  </div>
+
+  <!-- MODAL 2: CONFIRMACIÓN PERSONALIZADA (Reemplaza confirm())             -->
+  <!-- ===================================================================== -->
+  <div id="modal-confirm" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden animate-fade-in">
+      <div class="p-6">
+        <div class="w-12 h-12 rounded-2xl bg-red-50 text-[#C8102E] flex items-center justify-center mb-4">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/></svg>
+        </div>
+        <h3 id="confirm-title" class="text-base font-extrabold text-slate-900">¿Confirmar acción?</h3>
+        <p id="confirm-message" class="text-xs text-slate-600 mt-1.5 leading-relaxed">Esta acción no se puede deshacer.</p>
+        <div class="flex justify-end gap-2.5 mt-6">
+          <button type="button" onclick="closeModal('modal-confirm')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Cancelar</button>
+          <button type="button" id="confirm-accept-btn" class="px-4 py-2 rounded-xl bg-[#C8102E] hover:bg-[#9E0B22] text-white text-xs font-bold">Confirmar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- ===================================================================== -->
+  <script type="module" src="../js/reportes.js?v=5"></script>
+</body>
+</html>

@@ -1,0 +1,3 @@
+body[data-page="reportes"] #view-reportes canvas {
+  max-width: 100%;
+}

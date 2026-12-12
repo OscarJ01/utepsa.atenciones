@@ -1,273 +1,81 @@
-rules_version = '2';
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>ACERMAD - Proyectos</title>
+</head>
+<body>
+    <div>
+        <a href="web_categoria.html">1. Categorías</a> |
+        <a href="web_material.html">2. Materiales</a> |
+        <a href="web_proyecto.html"><b>3. Proyectos</b></a> |
+        <a href="web_proyecto_detalle.html">4. Detalle Proyecto</a>
+    </div>
+    <hr>
 
-service cloud.firestore {
-  match /databases/{database}/documents {
-    function signedIn() {
-      return request.auth != null;
-    }
+    <h3>BÚSQUEDA DE PROYECTOS</h3>
+    CÓDIGO PROYECTO: <input type="text" id="c1" placeholder="Ej: PRJ-2026"><br><br>
+    NOMBRE PROYECTO: <input type="text" id="c2" placeholder="Ej: Oficina"><br><br>
+    <input type="button" value="BUSCAR" onclick="buscar()">
+    <div id="contenedor"></div>
 
-    function userProfilePath() {
-      return /databases/$(database)/documents/usuarios/$(request.auth.uid);
-    }
+    <hr>
+    <h3>INSERCIÓN DE PROYECTOS</h3>
+    <div id="los_clientes"></div><br>
+    CÓDIGO: <input type="text" id="n_cod" placeholder="Ej: PRJ-2026-003"><br><br>
+    NOMBRE PROYECTO: <input type="text" id="n_nom" placeholder="Ej: Recepción Clínica Central"><br><br>
+    UBICACIÓN ENTREGA: <input type="text" id="n_ubi" placeholder="Ej: Av. Cristo Redentor 3er Anillo"><br><br>
+    FECHA INICIO: <input type="date" id="n_fini" value="2026-12-05"><br><br>
+    FECHA FIN ESTIMADA: <input type="date" id="n_ffin" value="2026-12-20"><br><br>
+    <input type="button" value="GUARDAR" onclick="guardar()">
 
-    function userData() {
-      return get(userProfilePath()).data;
-    }
+    <script>
+        window.onload = function() {
+            cargar_select_clientes();
+        };
 
-    function isUserActive() {
-      return !('activo' in userData()) || userData().activo != false;
-    }
+        function cargar_select_clientes() {
+            fetch("http://localhost:8080/clientes").then(r => r.json()).then(mat => {
+                let html = "CLIENTE: <select id='c_cliente'>";
+                mat.forEach(vec => {
+                    html += "<option value='" + vec.id + "'>" + vec.etiqueta + "</option>";
+                });
+                html += "</select>";
+                document.getElementById("los_clientes").innerHTML = html;
+            });
+        }
 
-    function userRole() {
-      return isUserActive() && userData().rol is string ? userData().rol.trim() : '';
-    }
+        function buscar() {
+            let cod = encodeURIComponent(document.getElementById("c1").value);
+            let nom = encodeURIComponent(document.getElementById("c2").value);
+            let url = "http://localhost:8080/buscar_proyecto?cod=" + cod + "&nom=" + nom;
 
-    function userName() {
-      return userData().nombre is string ? userData().nombre.trim() : '';
-    }
+            fetch(url).then(r => r.json()).then(mat => {
+                let html = "<br><table border='1' cellpadding='5'><tr><th>ID</th><th>Código</th><th>Proyecto</th><th>Cliente</th><th>Ubicación</th><th>Entrega</th><th>Estado</th></tr>";
+                mat.forEach(vec => {
+                    html += "<tr><td>" + vec.idProyecto + "</td><td>" + vec.codigoProyecto + "</td><td>" + vec.nombre + "</td><td>" + vec.cliente + "</td><td>" + vec.ubicacionEntrega + "</td><td>" + vec.fechaFin + "</td><td>" + vec.estado + "</td></tr>";
+                });
+                html += "</table>";
+                document.getElementById("contenedor").innerHTML = html;
+            });
+        }
 
-    function userEmail() {
-      return userData().email is string ? userData().email.trim().lower() : '';
-    }
+        function guardar() {
+            let idCli = document.getElementById("c_cliente").value;
+            let cod = encodeURIComponent(document.getElementById("n_cod").value);
+            let nom = encodeURIComponent(document.getElementById("n_nom").value);
+            let ubi = encodeURIComponent(document.getElementById("n_ubi").value);
+            let fini = document.getElementById("n_fini").value;
+            let ffin = document.getElementById("n_ffin").value;
+            let url = "http://localhost:8080/insertar_proyecto?idcli=" + idCli + "&cod=" + cod + "&nom=" + nom + "&ubi=" + ubi + "&fini=" + fini + "&ffin=" + ffin;
 
-    function authEmail() {
-      return request.auth.token.email is string ? request.auth.token.email.trim().lower() : '';
-    }
-
-    function isAdmin() {
-      return signedIn() && (
-        authEmail() == 'oscarjunior0327@gmail.com'
-        || request.auth.token.rol == 'Administrador'
-        || (userRole() == 'Administrador' && userEmail() == authEmail())
-      );
-    }
-
-    function isSpecialAdvisor() {
-      return signedIn() && (
-        request.auth.token.rol == 'Asesor Especial'
-        || (userRole() == 'Asesor Especial' && userEmail() == authEmail())
-      );
-    }
-
-    function isCommonAdvisor() {
-      return signedIn() && (
-        request.auth.token.rol == 'Asesor'
-        || (userRole() == 'Asesor' && userEmail() == authEmail())
-      );
-    }
-
-    function isAnyAdvisor() {
-      return isCommonAdvisor() || isSpecialAdvisor();
-    }
-
-    function validProceduresForRole(tramites) {
-      return tramites is map
-        && (
-          isAdmin()
-          || isSpecialAdvisor()
-          || (
-            isCommonAdvisor()
-            && tramites.get('pensum', false) == false
-            && tramites.get('recargo', false) == false
-            && tramites.get('pro_forma', false) == false
-            && tramites.get('abonos', false) == false
-          )
-        );
-    }
-
-    function attendanceRecordPath(appId, recordId) {
-      return /databases/$(database)/documents/artifacts/$(appId)/public/data/atenciones/$(recordId);
-    }
-
-    function validStudentTimelineRecord(studentCode) {
-      return validStudentCode(studentCode)
-        && request.resource.data.keys().hasAll([
-          'registro', 'asesor', 'asesorUid', 'fecha', 'tramites',
-          'observaciones', 'canalAtencion', 'createdAt', 'createdAtServer'
-        ])
-        && request.resource.data.keys().hasOnly([
-          'registro', 'asesor', 'asesorUid', 'fecha', 'tramites',
-          'observaciones', 'canalAtencion', 'createdAt', 'createdAtServer'
-        ])
-        && request.resource.data.registro == studentCode
-        && request.resource.data.asesor is string
-        && request.resource.data.asesorUid is string
-        && request.resource.data.fecha is string
-        && request.resource.data.tramites is map
-        && request.resource.data.observaciones is string
-        && validAttendanceChannel(request.resource.data.canalAtencion)
-        && request.resource.data.createdAt is number
-        && (
-          request.resource.data.createdAtServer == null
-          || request.resource.data.createdAtServer is timestamp
-        );
-    }
-
-    function studentTimelineMatchesAttendance(appId, studentCode, recordId) {
-      let sourcePath = attendanceRecordPath(appId, recordId);
-      let source = getAfter(sourcePath).data;
-      return existsAfter(sourcePath)
-        && source.registro == studentCode
-        && source.asesor == request.resource.data.asesor
-        && source.asesorUid == request.resource.data.asesorUid
-        && source.fecha == request.resource.data.fecha
-        && source.tramites == request.resource.data.tramites
-        && source.observaciones == request.resource.data.observaciones
-        && source.canalAtencion == request.resource.data.canalAtencion
-        && source.createdAt == request.resource.data.createdAt
-        && source.createdAtServer == request.resource.data.createdAtServer;
-    }
-    function validStudentCode(studentCode) {
-      return studentCode is string
-        && studentCode.matches('^([0-9]{4,6}|[0-9]{5}A)$');
-    }
-
-
-    function validAttendanceChannel(channel) {
-      return channel == 'plataforma' || channel == 'wati';
-    }
-
-    function advisorSummaryRecordPath(appId) {
-      return /databases/$(database)/documents/artifacts/$(appId)/public/data/atenciones/$(request.resource.data.recordId);
-    }
-
-    function validAdvisorSummaryShape(appId, studentCode) {
-      return validStudentCode(studentCode)
-        && request.resource.data.keys().hasAll([
-          'registro',
-          'asesor',
-          'fecha',
-          'tramites',
-          'observaciones',
-          'createdAtServer',
-          'recordId'
-        ])
-        && request.resource.data.keys().hasOnly([
-          'registro',
-          'asesor',
-          'canalAtencion',
-          'fecha',
-          'tramites',
-          'observaciones',
-          'createdAtServer',
-          'recordId'
-        ])
-        && (
-          !request.resource.data.keys().hasAny(['canalAtencion'])
-          || validAttendanceChannel(request.resource.data.canalAtencion)
-        )
-        && validStudentCode(request.resource.data.registro)
-        && studentCode == request.resource.data.registro
-        && request.resource.data.asesor is string
-        && request.resource.data.fecha is string
-        && request.resource.data.tramites is map
-        && request.resource.data.observaciones is string
-        && request.resource.data.createdAtServer is timestamp
-        && request.resource.data.recordId is string
-        && existsAfter(advisorSummaryRecordPath(appId))
-        && getAfter(advisorSummaryRecordPath(appId)).data.registro == request.resource.data.registro
-        && getAfter(advisorSummaryRecordPath(appId)).data.asesor == request.resource.data.asesor
-        && getAfter(advisorSummaryRecordPath(appId)).data.fecha == request.resource.data.fecha
-        && getAfter(advisorSummaryRecordPath(appId)).data.tramites == request.resource.data.tramites
-        && getAfter(advisorSummaryRecordPath(appId)).data.observaciones == request.resource.data.observaciones
-        && (
-          isAdmin()
-          || (
-            getAfter(advisorSummaryRecordPath(appId)).data.asesorUid == request.auth.uid
-            && getAfter(advisorSummaryRecordPath(appId)).data.createdAtServer is timestamp
-            && getAfter(advisorSummaryRecordPath(appId)).data.createdAtServer
-              == request.resource.data.createdAtServer
-          )
-        );
-    }
-
-    match /usuarios/{userId} {
-      allow get: if isAdmin() || (signedIn() && request.auth.uid == userId);
-      allow list: if isAdmin();
-      allow create, update, delete: if isAdmin();
-    }
-
-    match /artifacts/{appId}/public/data/atenciones/{recordId} {
-      allow get: if isAdmin() || isAnyAdvisor();
-      allow list: if isAdmin()
-        || (isAnyAdvisor() && resource.data.asesorUid == request.auth.uid)
-        || (isAnyAdvisor() && validStudentCode(resource.data.registro) && request.query.limit <= 50);
-
-      allow create: if validStudentCode(request.resource.data.registro)
-        && validProceduresForRole(request.resource.data.tramites)
-        && (
-          !request.resource.data.keys().hasAny(['canalAtencion'])
-          || validAttendanceChannel(request.resource.data.canalAtencion)
-        )
-        && (
-          isAdmin()
-          || (
-            isAnyAdvisor()
-            && request.resource.data.asesorUid == request.auth.uid
-            && request.resource.data.asesor == userName()
-            && request.resource.data.createdAtServer == request.time
-          )
-        );
-
-      allow update: if validProceduresForRole(request.resource.data.tramites)
-        && (
-          !request.resource.data.diff(resource.data).affectedKeys().hasAny(['registro'])
-          || validStudentCode(request.resource.data.registro)
-        ) && (
-          !request.resource.data.keys().hasAny(['canalAtencion'])
-          || validAttendanceChannel(request.resource.data.canalAtencion)
-        ) && (
-          isAdmin()
-          || (
-            isAnyAdvisor()
-            && resource.data.asesorUid == request.auth.uid
-            && request.resource.data.asesorUid == request.auth.uid
-            && request.resource.data.asesor == userName()
-            && request.resource.data.diff(resource.data).affectedKeys()
-              .hasOnly(['tramites', 'observaciones', 'canalAtencion', 'congelamientoDetalle'])
-          )
-        );
-
-      allow delete: if isAdmin();
-    }
-
-    match /artifacts/{appId}/public/data/expedientes/{studentCode}/atenciones/{recordId} {
-      allow read: if validStudentCode(studentCode) && (isAdmin() || isAnyAdvisor());
-
-      allow create, update: if validStudentTimelineRecord(studentCode)
-        && (
-          isAdmin()
-          || (
-            isAnyAdvisor()
-            && studentTimelineMatchesAttendance(appId, studentCode, recordId)
-          )
-        );
-
-      allow delete: if isAdmin();
-    }
-    match /artifacts/{appId}/public/data/ultimaAtencionAsesores/{studentCode} {
-      allow get: if validStudentCode(studentCode) && (isAdmin() || isAnyAdvisor());
-      allow list: if isAdmin();
-
-      allow create: if (isAdmin() || isAnyAdvisor())
-        && validAdvisorSummaryShape(appId, studentCode);
-
-      allow update: if validAdvisorSummaryShape(appId, studentCode)
-        && (
-          isAdmin()
-          || (
-            isAnyAdvisor()
-            && (
-              request.resource.data.createdAtServer > resource.data.createdAtServer
-              || (
-                request.resource.data.createdAtServer == resource.data.createdAtServer
-                && request.resource.data.recordId > resource.data.recordId
-              )
-            )
-          )
-        );
-
-      allow delete: if isAdmin();
-    }
-  }
-}
+            fetch(url).then(r => r.json()).then(mat => {
+                mat.forEach(vec => {
+                    alert(vec.mensaje);
+                });
+                buscar();
+            });
+        }
+    </script>
+</body>
+</html>

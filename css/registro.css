@@ -1,0 +1,9 @@
+body[data-page="registro"] #app-shell {
+  min-height: 100vh;
+}
+
+body[data-page="registro"] #today-feed-container {
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 #f8fafc;
+}

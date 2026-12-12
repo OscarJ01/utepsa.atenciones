@@ -1,0 +1,247 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#c8102e" />
+  <title>Avisos Académicos | UTEPSA SAE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/avisos-academicos.css?v=1" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-group">
+        <button type="button" class="menu-trigger" id="header-menu-toggle" aria-label="Abrir menú de navegación" aria-expanded="false" aria-controls="header-menu">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <a class="brand" href="../index.html" aria-label="Volver al SAE">
+          <img src="../assets/logo-utepsa.png" alt="Logo UTEPSA" />
+          <span>
+            <span class="brand-name">UTEPSA <span class="brand-badge">SAE</span></span>
+            <span class="brand-subtitle">Educar para Emprender y Servir</span>
+          </span>
+        </a>
+      </div>
+      <nav id="header-menu" class="header-menu hidden" aria-label="Navegación principal">
+        <a href="./registro.html">Registro rápido</a>
+        <a href="./historial.html">Historial</a>
+        <a href="./reportes.html">Reportes y KPI</a>
+        <a href="./avisos-academicos.html" aria-current="page">Avisos académicos</a>
+        <a class="admin-only hidden" href="./asesores.html">Asesores</a>
+      </nav>
+      <div class="top-actions">
+
+        <div class="header-pill" title="Estado de conexión con Firebase" role="status" aria-live="polite">
+          <span class="header-dot" id="header-firebase-dot"></span>
+          <span id="header-firebase-label">Firebase conectando</span>
+        </div>
+        <div class="profile-pill">
+          <span class="profile-avatar" id="header-user-initials">US</span>
+          <span class="profile-copy">
+            <span class="profile-name" id="header-user-name">Usuario SAE</span>
+            <span class="profile-role" id="header-user-role">Usuario</span>
+          </span>
+        </div>
+        <button type="button" class="logout-button" id="header-logout" aria-label="Cerrar sesión" title="Cerrar sesión">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="hero">
+      <div class="hero-content">
+        <div class="eyebrow">Comunicación académica · SAE</div>
+        <h1>Avisos de materias y grupos</h1>
+        <p>Un canal único para comunicar aperturas, cierres, unificaciones y reactivaciones. Los asesores reciben la misma información de aulas, horarios y acciones que envían las jefaturas de carrera.</p>
+        <div class="hero-actions">
+          <button type="button" class="button button-white" id="hero-create">＋ Crear aviso</button>
+          <button type="button" class="button button-quiet" data-view="report">Ver reporte</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="demo-note" role="note">
+      <span aria-hidden="true">ⓘ</span>
+      <div><strong>Conectando con Firestore.</strong>Cargando avisos académicos.</div>
+    </div>
+
+    <section class="stats" aria-label="Resumen de avisos">
+      <article class="stat"><div class="stat-label">Avisos publicados</div><div class="stat-value" id="stat-notices">2</div><div class="stat-hint">En el periodo de ejemplo</div></article>
+      <article class="stat"><div class="stat-label"><span class="stat-dot" style="background:#10b981"></span>Aperturas</div><div class="stat-value" id="stat-open">1</div><div class="stat-hint">Materias y grupos nuevos</div></article>
+      <article class="stat"><div class="stat-label"><span class="stat-dot" style="background:#e11d48"></span>Cierres</div><div class="stat-value" id="stat-close">1</div><div class="stat-hint">Grupos que dejan de operar</div></article>
+      <article class="stat"><div class="stat-label">Materias afectadas</div><div class="stat-value" id="stat-courses">5</div><div class="stat-hint">Cambios incluidos en avisos</div></article>
+    </section>
+
+    <nav class="section-nav" aria-label="Secciones de avisos">
+      <button type="button" class="section-tab active" data-view="feed">Notificaciones</button>
+      <button type="button" class="section-tab" data-view="report">Reporte</button>
+    </nav>
+
+    <section id="feed-view">
+      <div class="toolbar">
+        <div>
+          <h2>Notificaciones académicas</h2>
+          <p>Comunicados dirigidos a todos los asesores y asesores especiales</p>
+        </div>
+        <div class="toolbar-actions">
+          <input id="search-notices" class="search" type="search" placeholder="Buscar materia, código o sigla..." aria-label="Buscar avisos" />
+          <select id="filter-action" class="filter" aria-label="Filtrar por acción">
+            <option value="">Todas las acciones</option>
+            <option value="Apertura">Aperturas</option>
+            <option value="Cierre">Cierres</option>
+            <option value="Unificación">Unificaciones</option>
+            <option value="Reactivación">Reactivaciones</option>
+          </select>
+          <button type="button" class="button button-primary admin-only" id="new-notice">＋ Nuevo aviso</button>
+        </div>
+      </div>
+      <div id="notice-feed" class="feed" aria-live="polite"></div>
+      <div id="empty-feed" class="empty">No hay avisos que coincidan con la búsqueda.</div>
+    </section>
+
+    <section id="report-view" class="hidden">
+      <div class="report-panel">
+        <div class="report-head">
+          <div>
+            <h2>Reporte de modificaciones académicas</h2>
+            <p>Resumen independiente de los avisos y materias comunicadas en este prototipo.</p>
+          </div>
+          <div class="toolbar-actions">
+            <select id="report-action" class="filter" aria-label="Filtrar reporte por acción">
+              <option value="">Todas las acciones</option>
+              <option value="Apertura">Aperturas</option>
+              <option value="Cierre">Cierres</option>
+              <option value="Unificación">Unificaciones</option>
+              <option value="Reactivación">Reactivaciones</option>
+            </select>
+            <input id="report-from" class="filter" type="date" aria-label="Reporte desde" />
+            <input id="report-to" class="filter" type="date" aria-label="Reporte hasta" />
+            <button type="button" class="button button-dark" id="export-report">↓ Exportar CSV</button>
+          </div>
+        </div>
+        <div class="report-cards" id="report-cards"></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Fecha</th><th>Acción</th><th>Aviso / materia</th><th>Periodo</th><th>Área</th><th>Grupos</th></tr>
+            </thead>
+            <tbody id="report-table"></tbody>
+          </table>
+        </div>
+        <p id="empty-report" class="empty">No hay resultados para los filtros seleccionados.</p>
+        <section class="report-subsection" aria-labelledby="affected-students-heading">
+          <div class="report-subsection-head">
+            <div>
+              <h3 id="affected-students-heading">Listado de estudiantes afectados</h3>
+              <p>Estudiantes, grupo afectado, seguimiento de contacto y materia de incorporación.</p>
+            </div>
+            <div class="report-subsection-actions">
+              <span id="affected-student-count" class="badge badge-neutral">0 estudiantes</span>
+              <button type="button" class="button button-light" id="export-students-report">↓ Exportar estudiantes CSV</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="student-report-table">
+              <thead>
+                <tr><th>Fecha</th><th>Acción</th><th>Grupo afectado</th><th>Registro</th><th>Nombre completo</th><th>Teléfono</th><th>Seguimiento</th><th>Se incorporará a</th><th>Aviso</th></tr>
+              </thead>
+              <tbody id="affected-students-table"></tbody>
+            </table>
+          </div>
+          <p id="empty-affected-students" class="empty">No hay estudiantes registrados en los avisos de cierre o unificación para estos filtros.</p>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="detail-dialog" aria-labelledby="detail-title">
+    <div class="dialog-head">
+      <div><p>Detalle del comunicado</p><h2 id="detail-title">Aviso académico</h2></div>
+      <button type="button" class="icon-button" data-close="detail-dialog" aria-label="Cerrar">×</button>
+    </div>
+    <div class="dialog-body" id="detail-body"></div>
+    <div class="dialog-footer">
+      <button type="button" class="button button-primary admin-only" id="edit-notice-button">Editar aviso</button>
+      <button type="button" class="button button-dark" data-close="detail-dialog">Cerrar</button>
+    </div>
+  </dialog>
+
+  <dialog id="compose-dialog" aria-labelledby="compose-title">
+    <form id="compose-form">
+      <div class="dialog-head">
+        <div><p>Panel de administrador · prototipo</p><h2 id="compose-title">Crear aviso académico</h2></div>
+        <button type="button" class="icon-button" data-close="compose-dialog" aria-label="Cerrar">×</button>
+      </div>
+      <div class="dialog-body">
+        <div class="field-grid">
+          <div class="field-wrap">
+            <label for="notice-action">Acción</label>
+            <select class="field" id="notice-action" required>
+              <option value="Apertura">Apertura</option>
+              <option value="Cierre">Cierre</option>
+              <option value="Unificación">Unificación</option>
+              <option value="Reactivación">Reactivación</option>
+            </select>
+          </div>
+          <div class="field-wrap" style="grid-column:span 4"><label for="notice-title">Título del aviso</label><input class="field" id="notice-title" placeholder="Ej. Cierre de grupos de una materia" /></div>
+          <div class="field-wrap"><label for="notice-period">Periodo / semestre</label><input class="field" id="notice-period" readonly required /><small class="form-help">Se calcula automáticamente según la fecha del aviso.</small></div>
+          <div class="field-wrap"><label for="notice-module">Módulo</label><select class="field" id="notice-module" required><option value="">Selecciona módulo</option><option value="0">Mod 0</option><option value="1">Mod 1</option><option value="2">Mod 2</option><option value="3">Mod 3</option><option value="4">Mod 4</option><option value="5">Mod 5</option></select></div>
+          <div class="field-wrap"><label for="notice-date">Fecha del aviso</label><input class="field" id="notice-date" type="date" required /></div>
+          <div class="field-wrap"><label for="notice-area">Área / carrera</label><select class="field" id="notice-area" required>
+            <option value="">Selecciona una carrera</option>
+            <optgroup label="CIENCIAS EMPRESARIALES">
+              <option>Administración General</option>
+              <option>Administración de Turismo</option>
+              <option>Ingeniería Comercial</option>
+              <option>Comercio Internacional</option>
+              <option>Ingeniería en Marketing y Publicidad</option>
+              <option>Contaduría Pública</option>
+              <option>Ingeniería Financiera</option>
+              <option>Comunicación Estratégica y Digital</option>
+            </optgroup>
+            <optgroup label="CIENCIAS Y TECNOLOGÍA">
+              <option>Ingeniería Industrial y Comercial</option>
+              <option>Ingeniería Electrónica y Sistemas</option>
+              <option>Ingeniería Mecánica Automotriz y Agroindustrial</option>
+              <option>Ingeniería de Sistemas</option>
+              <option>Ingeniería en Redes y Telecomunicaciones</option>
+              <option>Ingeniería Eléctrica</option>
+              <option>Ingeniería de Alimentos y Negocios</option>
+            </optgroup>
+            <optgroup label="CIENCIAS JURÍDICAS, SOCIALES Y HUMANÍSTICAS">
+              <option>Derecho</option>
+              <option>Relaciones Internacionales</option>
+              <option>Psicología</option>
+            </optgroup>
+          </select></div>
+          <div class="field-wrap"><label for="notice-owner">Jefe de carrera / responsable</label><input class="field" id="notice-owner" placeholder="Se completa al seleccionar la carrera" required /><small class="form-help">Las carreras sin jefe asignado en el listado requieren ingresar el responsable.</small></div>
+          <div class="field-wrap"><label for="notice-effective">Vigencia desde</label><input class="field" id="notice-effective" type="date" /></div>
+        </div>
+        <div class="audience"><span aria-hidden="true">◎</span><div><strong>Destinatarios: todos los asesores y asesores especiales.</strong> En una versión funcional, el aviso aparecería en el panel de notificaciones de cada usuario.</div></div>
+        <h3 class="form-section-title">Materias y grupos afectados</h3>
+        <div id="course-rows"></div>
+        <button type="button" class="button button-light" id="add-course">＋ Agregar materia o grupo</button>
+        <section id="affected-students-section" class="hidden" aria-labelledby="affected-students-form-heading">
+          <h3 id="affected-students-form-heading" class="form-section-title">Estudiantes afectados</h3>
+          <p class="form-help">Cada estudiante debe quedar vinculado a la materia o grupo que se cierra o unifica. Registra el teléfono y el resultado del contacto. En una unificación, indica la materia o grupo de destino. Puedes dejar la lista vacía si no corresponde individualizar estudiantes.</p>
+          <div id="affected-student-rows"></div>
+          <button type="button" class="button button-light" id="add-affected-student">＋ Agregar estudiante afectado</button>
+        </section>
+      </div>
+      <div class="dialog-footer">
+        <button type="button" class="button button-light" data-close="compose-dialog">Cancelar</button>
+        <button type="submit" class="button button-primary" id="compose-submit">Simular publicación</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="../js/avisos-academicos.js?v=5"></script>
+</body>
+</html>

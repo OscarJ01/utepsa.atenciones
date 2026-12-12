@@ -3115,9 +3115,6 @@ return state.records.filter((r) => {
  window.handleRenderMonthlyReport = function () {
       renderMonthlyReport();
 
-      // Si aún está en Modo Ahorro (solo hoy), actualizar gráficos solo con los datos de hoy
-      if (!state.loadedMonths.has(getTodayISO().slice(0, 7))) return;
-
       const selectedMonth = document.getElementById('report-month-select')?.value || getTodayISO().slice(0, 7);
       const dateRange = getDateRangeFilter('report');
       if (!dateRange.valid) return;
@@ -3667,7 +3664,7 @@ return state.records.filter((r) => {
 
   window.printExecutiveReport = async function () {
   try {
-    await window.renderMonthlyReport();
+    renderMonthlyReport();
 
     // Espera a que el navegador termine de actualizar el reporte y sus gráficos.
     await new Promise((resolve) =>

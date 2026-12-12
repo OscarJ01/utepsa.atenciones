@@ -1,0 +1,9 @@
+body[data-page="login"] #login-screen {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+body[data-page="login"] #login-screen input:focus-visible {
+  outline: 2px solid #c8102e;
+  outline-offset: 2px;
+}
