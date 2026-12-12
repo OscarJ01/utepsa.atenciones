@@ -1,5 +1,5 @@
 ﻿import './app.js?v=80';
-import './atenciones.js?v=3';
+import './atenciones.js?v=4';
 
 const core = window.SAECore;
 if (!core) throw new Error('Could not initialize the shared History context.');

@@ -217,9 +217,17 @@ const { state, PROCEDURES, appId, getAllowedProceduresForCurrentUser, canUserAcc
         return;
       }
 
+      const recordToDelete = state.records.find((record) => record.id === id);
+      const procedureNames = recordToDelete
+        ? PROCEDURES.filter((procedure) => recordToDelete.tramites?.[procedure.key]).map((procedure) => procedure.label)
+        : [];
+      const recordDetails = recordToDelete
+        ? `Fecha: ${formatDateDisplay(recordToDelete.fecha)}\nAsesor: ${recordToDelete.asesor || 'No disponible'}\nTrámites: ${procedureNames.length ? procedureNames.join(', ') : 'Sin detalle'}`
+        : 'No se encontró el detalle de la atención en la lista actual.';
+
       openConfirmModal(
-        'Eliminar Registro',
-        `¿Está seguro que desea eliminar la atención del estudiante ${registroCode}?`,
+        'Confirmar eliminación de atención',
+        `¿Seguro que deseas eliminar este registro de atención?\n\nEstudiante: ${registroCode}\n${recordDetails}\n\nSe eliminará de Registro, Historial y del Expediente Cronológico SAE. Esta acción no se puede deshacer.`,
         async () => {
           if (state.firebase.db && state.firebase.auth?.currentUser && !String(id).startsWith('local_')) {
             try {

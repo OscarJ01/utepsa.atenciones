@@ -145,6 +145,31 @@ import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.6.
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => toast.classList.remove('show'), 3600);
     }
+
+    function confirmNoticeDeletion(notice) {
+      const dialog = document.getElementById('delete-notice-dialog');
+      if (!dialog) return Promise.resolve(false);
+
+      document.getElementById('delete-notice-action').textContent = normalizeLegacyText(notice?.action || 'Aviso');
+      document.getElementById('delete-notice-title').textContent = normalizeLegacyText(notice?.title || 'Anuncio académico');
+      document.getElementById('delete-notice-date').textContent = notice?.date || 'Sin fecha';
+
+      return new Promise((resolve) => {
+        const cancelButton = document.getElementById('delete-notice-cancel');
+        const confirmButton = document.getElementById('delete-notice-confirm');
+        const finish = (confirmed) => {
+          dialog.close();
+          resolve(confirmed);
+        };
+        cancelButton.onclick = () => finish(false);
+        confirmButton.onclick = () => finish(true);
+        dialog.oncancel = (event) => {
+          event.preventDefault();
+          finish(false);
+        };
+        dialog.showModal();
+      });
+    }
     function showNoticeToast(notice, label) {
       const toast = document.getElementById('toast');
       const courses = (notice.courses || []).map((course) => {
@@ -811,6 +836,9 @@ import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.6.
       const deleteBtn = event.target.closest('[data-delete]');
       if (deleteBtn && isAdmin() && db) {
         const id = deleteBtn.dataset.delete;
+        const notice = notices.find((item) => item.id === id);
+        const confirmed = await confirmNoticeDeletion(notice);
+        if (!confirmed) return;
         try {
           await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'avisos_academicos', id));
           showToast('Aviso académico eliminado.');

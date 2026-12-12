@@ -134,6 +134,15 @@
     .form-help { margin: 0 0 10px; color: #7b8799; font-size: 10px; line-height: 1.5; }
     dialog { width: min(780px, calc(100vw - 28px)); max-height: min(90vh, 880px); padding: 0; border: 0; border-radius: 18px; color: #172033; box-shadow: 0 24px 70px rgba(15, 23, 42, .28); }
     dialog::backdrop { background: rgba(15, 23, 42, .58); backdrop-filter: blur(3px); }
+    dialog.delete-notice-dialog { width: min(440px, calc(100vw - 28px)); max-height: min(90vh, 620px); overflow: hidden; }
+    .delete-notice-body { padding: 24px; }
+    .delete-notice-icon { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 15px; border-radius: 13px; color: #b42336; background: #fff0f2; font-size: 25px; font-weight: 900; line-height: 1; }
+    .delete-notice-heading { margin: 0; color: #172033; font-size: 16px; font-weight: 900; line-height: 1.35; }
+    .delete-notice-copy { margin: 7px 0 0; color: #64748b; font-size: 11px; line-height: 1.55; }
+    .delete-notice-info { display: grid; gap: 7px; margin-top: 17px; padding: 12px; border: 1px solid #e4e9f1; border-radius: 12px; color: #475569; background: #f8fafc; font-size: 11px; line-height: 1.45; overflow-wrap: anywhere; }
+    .delete-notice-info p { margin: 0; }
+    .delete-notice-info strong { color: #334155; }
+    .delete-notice-footer { padding: 13px 24px; }
     .dialog-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 18px 21px; color: white; background: #c8102e; }
     .dialog-head h2 { margin: 4px 0 0; font-size: 17px; font-weight: 900; }
     .dialog-head p { margin: 0; color: #ffe2e7; font-size: 9px; font-weight: 850; letter-spacing: .1em; text-transform: uppercase; }
