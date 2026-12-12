@@ -320,6 +320,86 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    match /artifacts/{appId}/public/data/asesor_notas/{noteId} {
+      allow read: if (isAdmin() || isAdvisor())
+        && resource.data.asesorUid == request.auth.uid;
+
+      allow create: if (isAdmin() || isAdvisor())
+        && request.resource.data.keys().hasAll([
+          'titulo',
+          'contenido',
+          'asesorUid',
+          'asesor',
+          'createdAt',
+          'updatedAt',
+          'createdAtServer',
+          'updatedAtServer'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'titulo',
+          'contenido',
+          'registro',
+          'asesorUid',
+          'asesor',
+          'createdAt',
+          'updatedAt',
+          'createdAtServer',
+          'updatedAtServer'
+        ])
+        && request.resource.data.asesorUid == request.auth.uid
+        && request.resource.data.titulo is string
+        && request.resource.data.titulo.size() <= 100
+        && request.resource.data.contenido is string
+        && request.resource.data.contenido.size() > 0
+        && request.resource.data.contenido.size() <= 12000
+        && (
+          !request.resource.data.keys().hasAny(['registro'])
+          || (
+            request.resource.data.registro is string
+            && (
+              request.resource.data.registro == ''
+              || validStudentCode(request.resource.data.registro)
+            )
+          )
+        )
+        && request.resource.data.asesor is string
+        && request.resource.data.createdAt is number
+        && request.resource.data.updatedAt is number
+        && request.resource.data.createdAtServer == request.time
+        && request.resource.data.updatedAtServer == request.time;
+
+      allow update: if (isAdmin() || isAdvisor())
+        && resource.data.asesorUid == request.auth.uid
+        && request.resource.data.asesorUid == resource.data.asesorUid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'titulo',
+          'contenido',
+          'registro',
+          'updatedAt',
+          'updatedAtServer'
+        ])
+        && request.resource.data.titulo is string
+        && request.resource.data.titulo.size() <= 100
+        && request.resource.data.contenido is string
+        && request.resource.data.contenido.size() > 0
+        && request.resource.data.contenido.size() <= 12000
+        && (
+          !request.resource.data.keys().hasAny(['registro'])
+          || (
+            request.resource.data.registro is string
+            && (
+              request.resource.data.registro == ''
+              || validStudentCode(request.resource.data.registro)
+            )
+          )
+        )
+        && request.resource.data.updatedAt is number
+        && request.resource.data.updatedAtServer == request.time;
+
+      allow delete: if (isAdmin() || isAdvisor())
+        && resource.data.asesorUid == request.auth.uid;
+    }
+
     match /artifacts/{appId}/public/data/avisos_academicos/{avisoId} {
       allow read: if isAdmin() || isAdvisor();
 

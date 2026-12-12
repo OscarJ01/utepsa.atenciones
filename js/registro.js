@@ -6,13 +6,547 @@ if (!core) throw new Error('Could not initialize the shared registration context
 if (!document.getElementById('view-registro')) throw new Error('Registration page is missing its main view.');
 
 const { state, PROCEDURES, QUICK_MODULE_TAGS, QUICK_OBS_TAGS, appId, getTodayISO, getStudentMonthCounts, getAttendanceTimestampMillis, toAttendanceTimestamp, getAdvisorLatestAttendanceSummaryRef, getStudentTimelineRecordRef, getStudentTimelineCollectionRef, createStudentTimelineRecordData, createAdvisorAttendanceSummaryData, mapFirestoreRecord, isAdvisorRole, canUserAccessProcedure, getAllowedProceduresForCurrentUser, normalizeStudentCodeInput, isValidStudentCode, formatDateDisplay, formatTimeDisplay, formatMonthName, escapeHtml, showToast, openConfirmModal, refreshAllViews, updateFirebaseStatusUI, bindRecordActionHandlers, firebaseSdk } = core;
-const { collection, doc, getDoc, setDoc, updateDoc, getDocs, onSnapshot, query, where, limit, documentId, orderBy, startAfter, writeBatch, serverTimestamp } = firebaseSdk;
+const { collection, doc, getDoc, setDoc, updateDoc, deleteDoc, getDocs, onSnapshot, query, where, limit, documentId, orderBy, startAfter, writeBatch, serverTimestamp } = firebaseSdk;
 
 function hasCompleteAttendanceDetails(record) {
   return PROCEDURES.some((procedure) => Boolean(record?.tramites?.[procedure.key]))
     && typeof record?.observaciones === 'string'
     && record.observaciones.trim().length > 0;
 }
+
+// =========================================================================
+// NOTAS PERSONALES DEL ASESOR
+// =========================================================================
+const ADVISOR_NOTES_COLLECTION = 'asesor_notas';
+const ADVISOR_NOTES_STORAGE_PREFIX = 'utepsa-sae-advisor-notes:';
+const ADVISOR_NOTE_MAX_TITLE_LENGTH = 100;
+const ADVISOR_NOTE_MAX_CONTENT_LENGTH = 12000;
+
+let advisorNotes = [];
+let advisorNotesSearch = '';
+let activeAdvisorNoteId = '';
+let unsubscribeAdvisorNotes = null;
+let advisorNotesSessionToken = 0;
+let advisorNotesErrorShown = false;
+
+function getAdvisorNotesCollectionRef() {
+  return collection(state.firebase.db, 'artifacts', appId, 'public', 'data', ADVISOR_NOTES_COLLECTION);
+}
+
+function getAdvisorNotesStorageKey(uid = state.currentUser?.uid) {
+  return uid ? `${ADVISOR_NOTES_STORAGE_PREFIX}${uid}` : '';
+}
+
+function normalizeAdvisorNote(rawNote, id = rawNote?.id) {
+  const createdAt = Number(rawNote?.createdAt) || 0;
+  const updatedAt = Number(rawNote?.updatedAt)
+    || Number(rawNote?.updatedAtServer?.toMillis?.())
+    || createdAt;
+  const rawRegistro = String(rawNote?.registro || '').trim();
+  const registro = rawRegistro ? normalizeStudentCodeInput(rawRegistro) : '';
+  return {
+    id: String(id || rawNote?.id || ''),
+    titulo: String(rawNote?.titulo || '').trim().slice(0, ADVISOR_NOTE_MAX_TITLE_LENGTH),
+    contenido: String(rawNote?.contenido || '').slice(0, ADVISOR_NOTE_MAX_CONTENT_LENGTH),
+    registro,
+    asesorUid: String(rawNote?.asesorUid || ''),
+    asesor: String(rawNote?.asesor || ''),
+    createdAt,
+    updatedAt,
+    pendingSync: Boolean(rawNote?.pendingSync),
+    localOnly: Boolean(rawNote?.localOnly)
+  };
+}
+
+function readLocalAdvisorNotes(uid) {
+  const key = getAdvisorNotesStorageKey(uid);
+  if (!key) return [];
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(key) || '[]');
+    return Array.isArray(parsed)
+      ? parsed.map((note) => normalizeAdvisorNote(note)).filter((note) => note.id && note.contenido)
+      : [];
+  } catch (error) {
+    console.warn('No se pudieron recuperar las notas locales del asesor:', error);
+    return [];
+  }
+}
+
+function persistLocalAdvisorNotes() {
+  const key = getAdvisorNotesStorageKey();
+  if (!key) return;
+  try {
+    window.localStorage.setItem(key, JSON.stringify(advisorNotes));
+  } catch (error) {
+    console.warn('No se pudieron guardar las notas locales del asesor:', error);
+  }
+}
+
+function setAdvisorNotesStatus(message, tone = 'muted') {
+  const status = document.getElementById('advisor-note-sync-status');
+  if (!status) return;
+  const toneClasses = {
+    muted: 'text-slate-400',
+    success: 'text-emerald-600',
+    warning: 'text-amber-600',
+    error: 'text-[#C8102E]'
+  };
+  status.className = `text-[10px] font-bold text-right ${toneClasses[tone] || toneClasses.muted}`;
+  status.textContent = message;
+}
+
+function formatAdvisorNoteDate(timestamp) {
+  if (!Number.isFinite(timestamp) || timestamp <= 0) return 'Sin fecha';
+  return new Intl.DateTimeFormat('es-BO', {
+    timeZone: 'America/La_Paz',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23'
+  }).format(new Date(timestamp));
+}
+
+function renderAdvisorNotes() {
+  const list = document.getElementById('advisor-notes-list');
+  const count = document.getElementById('advisor-notes-count');
+  if (!list || !count) return;
+
+  renderLinkedStudentNotes(document.getElementById('entry-registro')?.value || '');
+
+  const total = advisorNotes.length;
+  count.textContent = `${total} nota${total === 1 ? '' : 's'}`;
+
+  const search = advisorNotesSearch.trim().toLocaleLowerCase('es');
+  const visibleNotes = advisorNotes
+    .filter((note) => {
+      if (!search) return true;
+      return `${note.titulo} ${note.contenido} ${note.registro}`.toLocaleLowerCase('es').includes(search);
+    })
+    .sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
+
+  if (visibleNotes.length === 0) {
+    list.innerHTML = `
+      <div class="advisor-notes-empty col-span-full rounded-2xl border border-dashed border-slate-200 p-8 text-center">
+        <div class="w-10 h-10 mx-auto rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center" aria-hidden="true">✎</div>
+        <p class="text-sm font-bold text-slate-600 mt-3">${search ? 'No encontramos esa nota' : 'Aún no tienes notas guardadas'}</p>
+        <p class="text-xs text-slate-400 mt-1">${search ? 'Prueba con otro término de búsqueda.' : 'Crea una lista de requisitos o una respuesta frecuente para tenerla a mano.'}</p>
+      </div>
+    `;
+    return;
+  }
+
+  list.innerHTML = visibleNotes.map((note) => {
+    const noteTitle = note.titulo || 'Nota sin título';
+    const noteScope = note.registro
+      ? `<span class="inline-flex items-center px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-100 text-[10px] font-extrabold">Est. ${escapeHtml(note.registro)}</span>`
+      : '<span class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-500 border border-slate-200 text-[10px] font-extrabold">General</span>';
+    const syncBadge = note.pendingSync
+      ? '<span class="text-amber-600">· Pendiente de sincronizar</span>'
+      : note.localOnly
+        ? '<span class="text-amber-600">· Solo en este equipo</span>'
+        : '';
+    return `
+      <article class="advisor-note-card rounded-2xl border border-slate-200 bg-slate-50/70 p-4 flex flex-col min-h-[12rem] hover:border-slate-300 transition" data-note-id="${escapeHtml(note.id)}">
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <h3 class="text-sm font-extrabold text-slate-800 break-words">${escapeHtml(noteTitle)}</h3>
+            <div class="mt-1.5">${noteScope}</div>
+          </div>
+          <span class="shrink-0 w-8 h-8 rounded-xl bg-white border border-slate-200 text-[#C8102E] flex items-center justify-center" aria-hidden="true">✎</span>
+        </div>
+        <pre class="advisor-note-content mt-3 flex-1 text-xs leading-relaxed text-slate-600 font-sans">${escapeHtml(note.contenido)}</pre>
+        <div class="mt-4 pt-3 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
+          <span class="text-[10px] font-semibold text-slate-400">${formatAdvisorNoteDate(note.updatedAt || note.createdAt)} ${syncBadge}</span>
+          <div class="flex items-center gap-1.5">
+            <button type="button" data-note-action="copy" data-note-id="${escapeHtml(note.id)}" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-[10px] font-extrabold text-slate-600 hover:text-[#C8102E] hover:border-red-200 transition">Copiar</button>
+            <button type="button" data-note-action="edit" data-note-id="${escapeHtml(note.id)}" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-[10px] font-extrabold text-slate-600 hover:text-slate-900 hover:border-slate-300 transition">Editar</button>
+            <button type="button" data-note-action="delete" data-note-id="${escapeHtml(note.id)}" class="w-7 h-7 rounded-lg bg-white border border-slate-200 text-slate-400 hover:text-[#C8102E] hover:bg-red-50 hover:border-red-200 transition" aria-label="Eliminar nota" title="Eliminar nota">✕</button>
+          </div>
+        </div>
+      </article>
+    `;
+  }).join('');
+}
+
+function renderLinkedStudentNotes(studentCode) {
+  const box = document.getElementById('student-linked-notes-box');
+  const list = document.getElementById('student-linked-notes-list');
+  const summary = document.getElementById('student-linked-notes-summary');
+  if (!box || !list || !summary) return;
+
+  const clean = normalizeStudentCodeInput(studentCode || '');
+  if (!isValidStudentCode(clean)) {
+    box.classList.add('hidden');
+    list.replaceChildren();
+    return;
+  }
+
+  const linkedNotes = advisorNotes
+    .filter((note) => note.registro === clean)
+    .sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
+
+  if (linkedNotes.length === 0) {
+    box.classList.add('hidden');
+    list.replaceChildren();
+    return;
+  }
+
+  box.classList.remove('hidden');
+  summary.textContent = `${linkedNotes.length} nota${linkedNotes.length === 1 ? '' : 's'}`;
+  list.innerHTML = linkedNotes.map((note) => `
+    <div class="rounded-xl border border-indigo-100 bg-white/80 p-3">
+      <div class="flex items-start justify-between gap-2">
+        <p class="text-xs font-extrabold text-indigo-950 break-words">${escapeHtml(note.titulo || 'Nota sin título')}</p>
+        <button type="button" data-linked-note-action="copy" data-note-id="${escapeHtml(note.id)}" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-extrabold transition">Copiar</button>
+      </div>
+      <pre class="advisor-note-content mt-2 text-xs leading-relaxed text-slate-600 font-sans">${escapeHtml(note.contenido)}</pre>
+    </div>
+  `).join('');
+}
+
+function bindAdvisorNotesActionHandlers() {
+  const list = document.getElementById('advisor-notes-list');
+  if (!list || list.dataset.bound === 'true') return;
+  list.dataset.bound = 'true';
+  list.addEventListener('click', (event) => {
+    const button = event.target?.closest?.('button[data-note-action]');
+    if (!button) return;
+    const noteId = button.dataset.noteId;
+    const action = button.dataset.noteAction;
+    if (action === 'copy') window.copyAdvisorNote(noteId);
+    if (action === 'edit') window.editAdvisorNote(noteId);
+    if (action === 'delete') window.deleteAdvisorNote(noteId);
+  });
+}
+
+function bindLinkedStudentNotesActionHandlers() {
+  const list = document.getElementById('student-linked-notes-list');
+  if (!list || list.dataset.bound === 'true') return;
+  list.dataset.bound = 'true';
+  list.addEventListener('click', (event) => {
+    const button = event.target?.closest?.('button[data-linked-note-action="copy"]');
+    if (button) window.copyAdvisorNote(button.dataset.noteId);
+  });
+}
+
+function createLocalNoteId() {
+  return `local_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+}
+
+function canPersistAdvisorNoteRemotely() {
+  return Boolean(state.firebase.db && state.firebase.auth?.currentUser && state.currentUser?.uid);
+}
+
+function handleAdvisorNoteWriteError(noteId, error) {
+  const note = advisorNotes.find((item) => item.id === noteId);
+  if (note) {
+    note.pendingSync = false;
+    note.localOnly = true;
+    persistLocalAdvisorNotes();
+    renderAdvisorNotes();
+  }
+  setAdvisorNotesStatus('Respaldo local', 'warning');
+  const message = error?.code === 'permission-denied'
+    ? 'Firestore rechazó la nota. Se conservó solo en este equipo; publique las reglas actualizadas.'
+    : 'No se pudo sincronizar la nota. Se conservó solo en este equipo.';
+  showToast(message, 'error');
+}
+
+function persistAdvisorNoteRemotely(note, isNewNote) {
+  if (!canPersistAdvisorNoteRemotely()) {
+    setAdvisorNotesStatus('Solo en este equipo', 'warning');
+    return;
+  }
+
+  const noteRef = doc(getAdvisorNotesCollectionRef(), note.id);
+  const payload = isNewNote
+    ? {
+        titulo: note.titulo,
+        contenido: note.contenido,
+        registro: note.registro || '',
+        asesorUid: note.asesorUid,
+        asesor: note.asesor,
+        createdAt: note.createdAt,
+        updatedAt: note.updatedAt,
+        createdAtServer: serverTimestamp(),
+        updatedAtServer: serverTimestamp()
+      }
+    : {
+        titulo: note.titulo,
+        contenido: note.contenido,
+        registro: note.registro || '',
+        updatedAt: note.updatedAt,
+        updatedAtServer: serverTimestamp()
+      };
+
+  setAdvisorNotesStatus('Sincronizando...', 'muted');
+  const writePromise = isNewNote ? setDoc(noteRef, payload) : updateDoc(noteRef, payload);
+  writePromise
+    .then(() => {
+      const current = advisorNotes.find((item) => item.id === note.id);
+      if (current) {
+        current.pendingSync = false;
+        current.localOnly = false;
+      }
+      persistLocalAdvisorNotes();
+      renderAdvisorNotes();
+      setAdvisorNotesStatus('Sincronizado', 'success');
+    })
+    .catch((error) => {
+      console.error('No se pudo sincronizar la nota del asesor:', error);
+      handleAdvisorNoteWriteError(note.id, error);
+    });
+}
+
+function resetAdvisorNoteForm() {
+  activeAdvisorNoteId = '';
+  const titleInput = document.getElementById('advisor-note-title');
+  const registroInput = document.getElementById('advisor-note-registro');
+  const contentInput = document.getElementById('advisor-note-content');
+  const formTitle = document.getElementById('advisor-note-form-title');
+  const submitButton = document.getElementById('advisor-note-submit');
+  const cancelButton = document.getElementById('advisor-note-cancel');
+  if (titleInput) titleInput.value = '';
+  if (registroInput) registroInput.value = '';
+  if (contentInput) contentInput.value = '';
+  if (formTitle) formTitle.textContent = 'Nueva nota';
+  if (submitButton) submitButton.querySelector('span').textContent = 'Guardar nota';
+  cancelButton?.classList.add('hidden');
+}
+
+function formatNoteForClipboard(note) {
+  const title = note.titulo || 'Nota sin título';
+  return note.titulo ? `${title}\n\n${note.contenido}` : note.contenido;
+}
+
+window.initializeAdvisorNotes = function () {
+  const panel = document.getElementById('advisor-notes-panel');
+  if (!panel) return;
+
+  if (unsubscribeAdvisorNotes) {
+    unsubscribeAdvisorNotes();
+    unsubscribeAdvisorNotes = null;
+  }
+  advisorNotesSessionToken += 1;
+  advisorNotesErrorShown = false;
+  advisorNotesSearch = '';
+  resetAdvisorNoteForm();
+  const searchInput = document.getElementById('advisor-notes-search');
+  if (searchInput) searchInput.value = '';
+
+  const user = state.currentUser;
+  advisorNotes = user?.uid ? readLocalAdvisorNotes(user.uid) : [];
+  renderAdvisorNotes();
+  bindAdvisorNotesActionHandlers();
+  bindLinkedStudentNotesActionHandlers();
+
+  if (!user?.uid) {
+    setAdvisorNotesStatus('Inicie sesión', 'muted');
+    return;
+  }
+
+  if (!canPersistAdvisorNoteRemotely()) {
+    setAdvisorNotesStatus('Solo en este equipo', 'warning');
+    return;
+  }
+
+  const sessionToken = advisorNotesSessionToken;
+  const notesQuery = query(getAdvisorNotesCollectionRef(), where('asesorUid', '==', user.uid));
+  setAdvisorNotesStatus('Cargando...', 'muted');
+  unsubscribeAdvisorNotes = onSnapshot(
+    notesQuery,
+    { includeMetadataChanges: true },
+    (snapshot) => {
+      if (sessionToken !== advisorNotesSessionToken || state.currentUser?.uid !== user.uid) return;
+      const remoteNotes = [];
+      snapshot.forEach((docSnapshot) => {
+        remoteNotes.push(normalizeAdvisorNote({ ...docSnapshot.data(), pendingSync: docSnapshot.metadata.hasPendingWrites }, docSnapshot.id));
+      });
+      const remoteIds = new Set(remoteNotes.map((note) => note.id));
+      const pendingLocalNotes = advisorNotes.filter((note) => note.pendingSync && !remoteIds.has(note.id));
+      const localOnlyNotes = advisorNotes.filter((note) => note.localOnly && !remoteIds.has(note.id));
+      advisorNotes = [...remoteNotes, ...pendingLocalNotes, ...localOnlyNotes.filter((note) => !pendingLocalNotes.some((pending) => pending.id === note.id))];
+      persistLocalAdvisorNotes();
+      renderAdvisorNotes();
+      setAdvisorNotesStatus(
+        snapshot.metadata.fromCache ? 'Caché local' : 'Sincronizado',
+        snapshot.metadata.fromCache ? 'warning' : 'success'
+      );
+    },
+    (error) => {
+      if (sessionToken !== advisorNotesSessionToken) return;
+      console.error('No se pudieron cargar las notas del asesor:', error);
+      setAdvisorNotesStatus('Respaldo local', 'warning');
+      if (!advisorNotesErrorShown) {
+        advisorNotesErrorShown = true;
+        showToast('No se pudieron sincronizar tus notas. Puedes seguir usándolas en este equipo.', 'error');
+      }
+      renderAdvisorNotes();
+    }
+  );
+};
+
+window.destroyAdvisorNotes = function () {
+  advisorNotesSessionToken += 1;
+  if (unsubscribeAdvisorNotes) {
+    unsubscribeAdvisorNotes();
+    unsubscribeAdvisorNotes = null;
+  }
+  advisorNotes = [];
+  advisorNotesSearch = '';
+  activeAdvisorNoteId = '';
+  renderLinkedStudentNotes('');
+};
+
+window.handleAdvisorNotesSearch = function (value) {
+  advisorNotesSearch = String(value || '');
+  renderAdvisorNotes();
+};
+
+window.handleAdvisorNoteStudentCodeInput = function (input) {
+  if (!input) return;
+  const clean = normalizeStudentCodeInput(input.value);
+  input.value = clean;
+  renderLinkedStudentNotes(clean);
+};
+
+window.handleSaveAdvisorNote = function (event) {
+  event.preventDefault();
+  if (!state.currentUser?.uid) {
+    showToast('Inicie sesión para guardar sus notas.', 'error');
+    return;
+  }
+
+  const titleInput = document.getElementById('advisor-note-title');
+  const registroInput = document.getElementById('advisor-note-registro');
+  const contentInput = document.getElementById('advisor-note-content');
+  const title = String(titleInput?.value || '').trim().slice(0, ADVISOR_NOTE_MAX_TITLE_LENGTH);
+  const registro = normalizeStudentCodeInput(registroInput?.value || '');
+  const content = String(contentInput?.value || '').trim().slice(0, ADVISOR_NOTE_MAX_CONTENT_LENGTH);
+  if (registro && !isValidStudentCode(registro)) {
+    showToast('El registro vinculado debe tener entre 4 y 6 dígitos o cinco dígitos seguidos de A.', 'error');
+    registroInput?.focus();
+    return;
+  }
+  if (!content) {
+    showToast('Escriba el contenido de la nota antes de guardarla.', 'error');
+    contentInput?.focus();
+    return;
+  }
+
+  const now = Date.now();
+  const isEditing = Boolean(activeAdvisorNoteId);
+  const existing = advisorNotes.find((note) => note.id === activeAdvisorNoteId);
+  const shouldCreateRemoteNote = !isEditing || Boolean(existing?.localOnly);
+  const note = normalizeAdvisorNote({
+    ...(existing || {}),
+    id: existing?.id || createLocalNoteId(),
+    titulo: title,
+    contenido: content,
+    registro,
+    asesorUid: state.currentUser.uid,
+    asesor: state.currentUser.name || '',
+    createdAt: existing?.createdAt || now,
+    updatedAt: now,
+    pendingSync: canPersistAdvisorNoteRemotely(),
+    localOnly: !canPersistAdvisorNoteRemotely()
+  }, existing?.id || undefined);
+
+  if (isEditing && existing) {
+    advisorNotes = advisorNotes.map((item) => item.id === note.id ? note : item);
+  } else {
+    advisorNotes = [note, ...advisorNotes];
+  }
+  persistLocalAdvisorNotes();
+  renderAdvisorNotes();
+  resetAdvisorNoteForm();
+  setAdvisorNotesStatus(note.localOnly ? 'Solo en este equipo' : 'Sincronizando...', note.localOnly ? 'warning' : 'muted');
+  if (!note.localOnly) persistAdvisorNoteRemotely(note, shouldCreateRemoteNote);
+  else showToast(isEditing ? 'Nota actualizada en este equipo.' : 'Nota guardada en este equipo.', 'info');
+};
+
+window.editAdvisorNote = function (noteId) {
+  const note = advisorNotes.find((item) => item.id === noteId);
+  if (!note) return;
+  activeAdvisorNoteId = note.id;
+  document.getElementById('advisor-note-title').value = note.titulo;
+  document.getElementById('advisor-note-registro').value = note.registro;
+  document.getElementById('advisor-note-content').value = note.contenido;
+  document.getElementById('advisor-note-form-title').textContent = 'Editar nota';
+  document.getElementById('advisor-note-submit').querySelector('span').textContent = 'Actualizar nota';
+  document.getElementById('advisor-note-cancel').classList.remove('hidden');
+  document.getElementById('advisor-note-content').focus();
+};
+
+window.cancelAdvisorNoteEdit = function () {
+  resetAdvisorNoteForm();
+};
+
+window.copyAdvisorNote = async function (noteId) {
+  const note = advisorNotes.find((item) => item.id === noteId);
+  if (!note) return;
+  const text = formatNoteForClipboard(note);
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const helper = document.createElement('textarea');
+      helper.value = text;
+      helper.style.position = 'fixed';
+      helper.style.opacity = '0';
+      document.body.appendChild(helper);
+      helper.select();
+      document.execCommand('copy');
+      helper.remove();
+    }
+    showToast('Nota copiada al portapapeles.', 'success');
+  } catch (error) {
+    console.error('No se pudo copiar la nota:', error);
+    showToast('No se pudo copiar la nota. Seleccione el texto manualmente.', 'error');
+  }
+};
+
+window.deleteAdvisorNote = function (noteId) {
+  const note = advisorNotes.find((item) => item.id === noteId);
+  if (!note) return;
+  const label = note.titulo || 'esta nota';
+  openConfirmModal(
+    'Eliminar nota',
+    `¿Desea eliminar ${label}? Esta acción no se puede deshacer.`,
+    () => {
+      const previousNotes = advisorNotes;
+      advisorNotes = advisorNotes.filter((item) => item.id !== noteId);
+      persistLocalAdvisorNotes();
+      renderAdvisorNotes();
+      if (activeAdvisorNoteId === noteId) resetAdvisorNoteForm();
+
+      if (note.localOnly || !canPersistAdvisorNoteRemotely()) {
+        setAdvisorNotesStatus('Solo en este equipo', 'warning');
+        showToast('Nota eliminada.', 'success');
+        return;
+      }
+
+      setAdvisorNotesStatus('Sincronizando...', 'muted');
+      deleteDoc(doc(getAdvisorNotesCollectionRef(), noteId))
+        .then(() => {
+          setAdvisorNotesStatus('Sincronizado', 'success');
+          showToast('Nota eliminada.', 'success');
+        })
+        .catch((error) => {
+          console.error('No se pudo eliminar la nota del asesor:', error);
+          advisorNotes = previousNotes;
+          const restored = advisorNotes.find((item) => item.id === noteId);
+          if (restored) restored.localOnly = true;
+          persistLocalAdvisorNotes();
+          renderAdvisorNotes();
+          setAdvisorNotesStatus('Respaldo local', 'warning');
+          showToast('No se pudo eliminar la nota en Firebase; se conservó localmente.', 'error');
+        });
+    }
+  );
+};
 
     function renderProcedureButtons() {
     const container = document.getElementById('procedures-grid');
@@ -413,6 +947,7 @@ function hasCompleteAttendanceDetails(record) {
       const clean = normalizeStudentCodeInput(rawVal);
       input.value = clean;
       document.getElementById('registro-char-counter').textContent = `${clean.length}/6`;
+      renderLinkedStudentNotes(clean);
 
       clearTimeout(state.studentLookupTimer);
       setStudentLookupSpinner(false);
@@ -651,6 +1186,7 @@ function hasCompleteAttendanceDetails(record) {
       document.getElementById('registro-char-counter').textContent = '0/6';
       document.getElementById('entry-observaciones').value = '';
       document.getElementById('repeat-alert-box').classList.add('hidden');
+      renderLinkedStudentNotes('');
       state.selectedProcedures.clear();
       state.congelamientoFee = '';
       const congCheck = document.getElementById('cong-carta-check');
@@ -871,4 +1407,11 @@ function animateCounter(el, targetValue) {
 
     // =========================================================================
 
-window.SAERegistro = Object.freeze({ renderProcedureButtons, renderQuickObsTags, renderTodayFeed, handleStudentCodeInput: window.handleStudentCodeInput });
+window.SAERegistro = Object.freeze({
+  renderProcedureButtons,
+  renderQuickObsTags,
+  renderTodayFeed,
+  handleStudentCodeInput: window.handleStudentCodeInput,
+  initializeAdvisorNotes: window.initializeAdvisorNotes,
+  destroyAdvisorNotes: window.destroyAdvisorNotes
+});
