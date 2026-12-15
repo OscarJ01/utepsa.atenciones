@@ -429,6 +429,7 @@ const { state, PROCEDURES, isAdvisorRole, getDateRangeFilter, isDateInRange, get
       renderAdvisorsChart(periodAllRecords);
       renderHourlyChart(filteredRecords);
       renderCongelamientosReport(filteredRecords);
+      
     }
 
     function renderCongelamientosReport(recordsList) {
@@ -631,6 +632,7 @@ const { state, PROCEDURES, isAdvisorRole, getDateRangeFilter, isDateInRange, get
           }]
         },
         options: {
+          animation: isPrintingExecutiveReport ? false : undefined,
           indexAxis: 'y',
           responsive: true,
           maintainAspectRatio: false,
@@ -699,6 +701,7 @@ const { state, PROCEDURES, isAdvisorRole, getDateRangeFilter, isDateInRange, get
           }]
         },
         options: {
+          animation: isPrintingExecutiveReport ? false : undefined,
           responsive: true,
           maintainAspectRatio: false,
           plugins: {
@@ -778,6 +781,7 @@ const { state, PROCEDURES, isAdvisorRole, getDateRangeFilter, isDateInRange, get
           }]
         },
         options: {
+          animation: isPrintingExecutiveReport ? false : undefined,
           responsive: true,
           maintainAspectRatio: false,
           plugins: {
@@ -901,4 +905,15 @@ const { state, PROCEDURES, isAdvisorRole, getDateRangeFilter, isDateInRange, get
       });
     }
 
-window.SAEReports = Object.freeze({ getFilteredReportRecords, renderMonthlyReport, updateReportAdvisorsHeading });
+let isPrintingExecutiveReport = false;
+
+function setPrintingMode(active) {
+  isPrintingExecutiveReport = Boolean(active);
+}
+
+window.SAEReports = Object.freeze({
+  getFilteredReportRecords,
+  renderMonthlyReport,
+  updateReportAdvisorsHeading,
+  setPrintingMode
+});

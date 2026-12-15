@@ -30,6 +30,7 @@
         <a href="./historial.html">Historial</a>
         <a href="./reportes.html">Reportes y KPI</a>
         <a href="./avisos-academicos.html" aria-current="page">Avisos académicos</a>
+        <a href="./carnet.html">Carnet estudiantil</a>
         <a class="admin-only hidden" href="./asesores.html">Asesores</a>
       </nav>
       <div class="top-actions">
@@ -50,7 +51,58 @@
         </button>
       </div>
     </div>
-  </header>
+ </header>
+
+  <button type="button" id="sae-sidebar-backdrop" class="sae-sidebar-backdrop" aria-label="Cerrar menú lateral" aria-hidden="true" tabindex="-1"></button>
+  <aside id="sae-side-menu" class="sae-sidebar-menu" role="dialog" aria-modal="true" aria-labelledby="sae-sidebar-title" aria-hidden="true">
+    <div class="flex items-center justify-between gap-3 px-5 pt-5 pb-4 border-b border-slate-200">
+      <div class="flex items-center gap-3 min-w-0">
+        <img src="../assets/logo-utepsa.png" alt="" class="w-10 h-10 shrink-0 object-contain" />
+        <div class="min-w-0">
+          <p id="sae-sidebar-title" class="text-sm font-black tracking-wide text-slate-900">UTEPSA <span class="text-[#C8102E]">SAE</span></p>
+          <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Atención estudiantil</p>
+        </div>
+      </div>
+      <button type="button" id="sidebar-menu-close" aria-label="Cerrar menú" class="w-9 h-9 shrink-0 inline-flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+
+    <div class="px-4 py-4">
+      <div class="flex items-center gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-200">
+        <div id="sidebar-user-initials" class="w-10 h-10 shrink-0 rounded-xl bg-[#C8102E] text-white text-xs font-black flex items-center justify-center">US</div>
+        <div class="min-w-0">
+          <p id="sidebar-user-name" class="truncate text-sm font-bold text-slate-800">Usuario SAE</p>
+          <p id="sidebar-user-role" class="truncate text-[10px] font-bold uppercase tracking-wide text-slate-500">Usuario</p>
+        </div>
+      </div>
+    </div>
+
+    <nav class="px-3 pb-5 overflow-y-auto" aria-label="Secciones del sistema">
+      <p class="px-3 pb-2 text-[10px] font-extrabold uppercase tracking-[0.16em] text-slate-400">Menú principal</p>
+      <div class="space-y-1">
+        <a href="./registro.html" class="sidebar-link">
+          <span>Registro rápido</span>
+        </a>
+        <a href="./historial.html" class="sidebar-link">
+          <span>Historial</span>
+        </a>
+        <a href="./reportes.html" class="sidebar-link">
+          <span>Reportes y KPI</span>
+        </a>
+        <a href="./avisos-academicos.html" aria-current="page" class="sidebar-link is-active">
+          <span>Avisos académicos</span>
+        </a>
+        <a href="./carnet.html" class="sidebar-link">
+          <span aria-hidden="true">▣</span>
+          <span>Carnet estudiantil</span>
+        </a>
+        <a href="./asesores.html" class="sidebar-link admin-only hidden">
+          <span>Asesores</span>
+        </a>
+      </div>
+    </nav>
+  </aside>
 
   <main class="main">
     <section class="hero">

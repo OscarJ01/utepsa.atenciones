@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Carnet estudiantil | UTEPSA SAE</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="../config/tailwind.config.js"></script>
+  <!-- Chart.js para gráficos interactivos de reportes mensuales -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Fuente Institucional Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="../css/styles.css?v=2" />
+  <link rel="stylesheet" href="../css/carnet.css?v=2" />
+</head>
+<body data-page="carnet" class="min-h-screen flex flex-col antialiased selection:bg-[#C8102E] selection:text-white">
+
+  <!-- ===================================================================== -->
+  <!-- CONTENEDOR DE NOTIFICACIONES TOAST (Reemplaza cualquier alert/confirm) -->
+  <!-- ===================================================================== -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0 no-print"></div>
+  <div id="toast-box" class="fixed bottom-4 right-4 z-[70] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0 no-print"></div>
+  <div id="academic-notification-container" class="no-print" aria-live="polite" style="position:fixed;right:1rem;bottom:1rem;z-index:60;width:min(30rem,calc(100vw - 2rem));max-height:72vh;overflow-y:auto;display:flex;flex-direction:column;gap:.75rem;pointer-events:none"></div>
+
+  <!-- ===================================================================== -->
+  <!-- 1. PANTALLA DE LOGIN INSTITUCIONAL UTEPSA                             -->
+  <!-- ===================================================================== -->
+  <section id="app-loading-screen" class="min-h-screen flex flex-col items-center justify-center gap-4 bg-slate-50" role="status" aria-live="polite">
+    <div class="w-12 h-12 rounded-full border-4 border-slate-200 border-t-[#C8102E] animate-spin"></div>
+    <div class="text-center">
+      <p class="font-bold text-slate-800">UTEPSA SAE</p>
+      <p class="mt-1 text-sm text-slate-500">Verificando tu sesión...</p>
+    </div>
+  </section>
+    <!-- 2. APLICACIÓN PRINCIPAL (DASHBOARD + REGISTRO + HISTORIAL)            -->
+  <!-- ===================================================================== -->
+  <div id="app-shell" class="hidden min-h-screen flex-col">
+
+    <!-- Encabezado Exclusivo para Impresión Ejecutiva -->
+    <div class="hidden print-only border-b-2 border-[#C8102E] pb-4 mb-6">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <img src="../assets/logo-utepsa.png" alt="Logo UTEPSA" class="w-12 h-12 object-contain" />
+          <div>
+            <h1 class="text-xl font-black text-[#C8102E]">UTEPSA - SERVICIOS DE ATENCIÓN ESTUDIANTIL (SAE)</h1>
+            <p class="text-xs text-slate-600 font-semibold">Reporte Ejecutivo Mensual de Atenciones y Trámites Estudiantiles</p>
+          </div>
+        </div>
+    <div class="text-right text-xs text-slate-600">
+          <p id="print-meta-period" class="font-bold text-slate-900">Periodo: -</p>
+          <p id="print-meta-advisor">Asesor: -</p>
+          <p id="print-meta-channel">Canal: Todos los canales</p>
+          <p id="print-meta-date">Generado: -</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Barra de Navegación Superior Institucional -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm no-print">
+      <div class="max-w-[1440px] mx-auto px-4 sm:px-6 min-h-[64px] py-2 sm:h-16 sm:py-0 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+        
+        <!-- Logo y Título Institucional -->
+        <div class="flex items-center gap-3 min-w-0">
+          <button type="button" id="sidebar-menu-trigger" onclick="toggleSidebarMenu()" aria-expanded="false" aria-controls="sae-side-menu" aria-label="Abrir menú de navegación" title="Abrir menú" class="w-9 h-9 shrink-0 inline-flex items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:text-[#C8102E] hover:bg-red-50 hover:border-red-100 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <div class="flex items-center gap-2.5">
+            <img src="../assets/logo-utepsa.png" alt="Logo UTEPSA" class="w-9 h-9 shrink-0 object-contain" />
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="font-black text-lg tracking-tight text-[#C8102E]">UTEPSA</span>
+                <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-[#63666A] text-white rounded-md">SAE</span>
+              </div>
+              <p class="hidden xl:block text-[10px] text-slate-400 font-medium">Educar para Emprender y Servir</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Navegación Principal de Pestañas -->
+        <nav class="hidden" aria-hidden="true">
+          <button type="button" onclick="switchTab('registro')" id="nav-tab-registro" class="px-4 py-2 rounded-lg text-xs font-bold transition flex items-center gap-2 bg-[#C8102E] text-white shadow-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+            <span>Registro Rápido</span>
+          </button>
+          <button type="button" onclick="switchTab('historial')" id="nav-tab-historial" class="px-4 py-2 rounded-lg text-xs font-bold transition flex items-center gap-2 text-slate-600 hover:text-slate-900">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.375 19.5h17.25m-17.25 0a1.125 1.125 0 01-1.125-1.125M3.375 19.5h7.5c.621 0 1.125-.504 1.125-1.125m-9.75 0V5.625m0 12.75v-1.5c0-.621.504-1.125 1.125-1.125m18.375 2.625V5.625m0 12.75c0 .621-.504 1.125-1.125 1.125m1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125m0 3.75h-7.5A1.125 1.125 0 0112 18.375m9.75-12.75c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125m19.5 0v1.5c0 .621-.504 1.125-1.125 1.125M2.25 5.625v1.5c0 .621.504 1.125 1.125 1.125m0 0h17.25"/></svg>
+            <span>Historial</span>
+            <span id="nav-count-badge" class="px-1.5 py-0.5 text-[10px] rounded-full bg-slate-200 text-slate-700 font-extrabold">0</span>
+          </button>
+         <button type="button" onclick="switchTab('reportes')" id="nav-tab-reportes" class="px-4 py-2 rounded-lg text-xs font-bold transition flex items-center gap-2 text-slate-600 hover:text-slate-900">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z"/></svg>
+            <span>Reporte Mensual y KPIs</span>
+          </button>
+         <a href="./avisos-academicos.html" class="px-4 py-2 rounded-lg text-xs font-bold transition flex items-center gap-2 text-slate-600 hover:text-[#C8102E] hover:bg-white">
+           <span aria-hidden="true">▣</span>
+           <span>Avisos</span>
+         </a>
+          <button type="button" onclick="switchTab('asesores')" id="nav-tab-asesores" class="hidden px-4 py-2 rounded-lg text-xs font-bold transition flex items-center gap-2 text-slate-600 hover:text-slate-900">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z"/></svg>
+            <span>Asesores</span>
+          </button>
+        </nav>
+
+        <!-- Perfil de Usuario, Estado de Conexión y Salir -->
+        <div class="flex items-center gap-2 sm:gap-3">
+          <div id="channel-mode-control" class="hidden">
+            <button type="button" id="channel-mode-toggle" role="switch" aria-checked="false" aria-label="Canal de atención: Plataforma" onclick="toggleChannelMode()" class="inline-flex items-center gap-2 px-2.5 py-2 rounded-xl text-[10px] sm:text-xs font-bold border bg-slate-50 text-[#C8102E] border-slate-200 hover:bg-slate-100 transition">
+              <span id="channel-mode-indicator" class="w-2.5 h-2.5 rounded-full bg-[#C8102E]"></span>
+              <span id="channel-mode-label">Plataforma</span>
+            </button>
+          </div>
+          <div title="Estado de conexión con Firebase" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+            <span id="header-fb-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+            <span id="header-fb-text">Local</span>
+          </div>
+
+          <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl">
+            <div class="w-7 h-7 rounded-lg bg-[#C8102E] text-white font-bold text-xs flex items-center justify-center uppercase" id="user-avatar-initials">OV</div>
+            <div class="hidden sm:block leading-tight">
+              <p id="header-user-name" class="text-xs font-bold text-slate-800">Oscar Vargas</p>
+              <p id="header-user-role" class="text-[10px] font-semibold text-[#63666A] uppercase">Asesor SAE</p>
+            </div>
+          </div>
+
+          <button type="button" onclick="confirmLogout()" title="Cerrar Sesión" class="p-2 rounded-xl text-slate-500 hover:text-[#C8102E] hover:bg-red-50 transition border border-transparent hover:border-red-100">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9"/></svg>
+          </button>
+        </div>
+      </div>
+
+    <!-- Barra de Navegación Móvil -->
+      <div id="mob-nav-grid" class="hidden" aria-hidden="true">
+        <button type="button" onclick="switchTab('registro')" id="mob-tab-registro" class="py-2.5 text-xs font-bold text-[#C8102E] border-b-2 border-[#C8102E] bg-white">
+          + Registro
+        </button>
+        <button type="button" onclick="switchTab('historial')" id="mob-tab-historial" class="py-2.5 text-xs font-bold text-slate-600">
+          Historial
+        </button>
+        <button type="button" onclick="switchTab('reportes')" id="mob-tab-reportes" class="py-2.5 text-xs font-bold text-slate-600">
+          Reportes KPI
+        </button>
+        <a href="./avisos-academicos.html" class="py-2.5 text-center text-xs font-bold text-slate-600 hover:text-[#C8102E]">
+          Avisos
+        </a>
+        <a href="./carnet.html" class="py-2.5 text-center text-xs font-bold text-slate-600 hover:text-[#C8102E]">Carnet estudiantil</a>
+        <button type="button" onclick="switchTab('asesores')" id="mob-tab-asesores" class="hidden py-2.5 text-xs font-bold text-slate-600">
+          Asesores
+        </button>
+      </div>
+    </header>
+
+    <button type="button" id="sae-sidebar-backdrop" class="sae-sidebar-backdrop no-print" aria-label="Cerrar menú lateral" aria-hidden="true" tabindex="-1" onclick="closeSidebarMenu()"></button>
+    <aside id="sae-side-menu" class="sae-sidebar-menu no-print" role="dialog" aria-modal="true" aria-labelledby="sae-sidebar-title" aria-hidden="true">
+      <div class="flex items-center justify-between gap-3 px-5 pt-5 pb-4 border-b border-slate-200">
+        <div class="flex items-center gap-3 min-w-0">
+          <img src="../assets/logo-utepsa.png" alt="" class="w-10 h-10 shrink-0 object-contain" />
+          <div class="min-w-0">
+            <p id="sae-sidebar-title" class="text-sm font-black tracking-wide text-slate-900">UTEPSA <span class="text-[#C8102E]">SAE</span></p>
+            <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Atención estudiantil</p>
+          </div>
+        </div>
+        <button type="button" id="sidebar-menu-close" onclick="closeSidebarMenu()" aria-label="Cerrar menú" class="w-9 h-9 shrink-0 inline-flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+
+      <div class="px-4 py-4">
+        <div class="flex items-center gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-200">
+          <div id="sidebar-user-initials" class="w-10 h-10 shrink-0 rounded-xl bg-[#C8102E] text-white text-xs font-black flex items-center justify-center">US</div>
+          <div class="min-w-0">
+            <p id="sidebar-user-name" class="truncate text-sm font-bold text-slate-800">Usuario SAE</p>
+            <p id="sidebar-user-role" class="truncate text-[10px] font-bold uppercase tracking-wide text-slate-500">Usuario</p>
+          </div>
+        </div>
+      </div>
+
+      <nav class="px-3 pb-5 overflow-y-auto" aria-label="Secciones del sistema">
+        <p class="px-3 pb-2 text-[10px] font-extrabold uppercase tracking-[0.16em] text-slate-400">Menú principal</p>
+        <div class="space-y-1">
+          <button type="button" data-sidebar-tab="registro" onclick="switchTab('registro')" aria-current="page" class="sidebar-link is-active">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m7-7H5"/></svg>
+            <span>Registro rápido</span>
+          </button>
+          <button type="button" data-sidebar-tab="historial" onclick="switchTab('historial')" class="sidebar-link">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 12a8.25 8.25 0 1 0 2.42-5.83L3.75 8.25M3.75 4.5v3.75H7.5M12 7.5v4.5l3 1.5"/></svg>
+            <span class="flex-1 text-left">Historial</span>
+            <span id="sidebar-history-count" class="min-w-6 px-1.5 py-0.5 text-[10px] rounded-full bg-slate-100 text-slate-600 font-extrabold text-center">0</span>
+          </button>
+          <button type="button" data-sidebar-tab="reportes" onclick="switchTab('reportes')" class="sidebar-link">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 19.5h15m-12-3v-4.5m4.5 4.5V6m4.5 10.5V9"/></svg>
+            <span>Reportes y KPI</span>
+          </button>
+          <a href="./avisos-academicos.html" class="sidebar-link">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M7.5 3.75h6.75L19.5 9v10.5a.75.75 0 0 1-.75.75h-10.5a.75.75 0 0 1-.75-.75V4.5a.75.75 0 0 1 .75-.75zm6.75 0V9h5.25M9 13h6m-6 3h6"/></svg>
+            <span>Avisos académicos</span>
+            <svg class="w-4 h-4 ml-auto text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m9 18 6-6-6-6"/></svg>
+          </a>
+          <a href="./carnet.html" class="sidebar-link"><span aria-hidden="true">▣</span><span>Carnet estudiantil</span><svg class="w-4 h-4 ml-auto text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m9 18 6-6-6-6"/></svg></a>
+          <button type="button" id="sidebar-tab-asesores" data-sidebar-tab="asesores" onclick="switchTab('asesores')" class="sidebar-link hidden">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16 19h6v-1a4 4 0 0 0-6.35-3.23M16 19H8m8 0v-1a6 6 0 0 0-12 0v1h4m8-11a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm5 2a2 2 0 1 1-4 0 2 2 0 0 1 4 0z"/></svg>
+            <span>Asesores</span>
+          </button>
+        </div>
+      </nav>
+    </aside>
+
+   <!-- Banner de alerta sin conexión a internet -->
+    <div id="offline-warning-banner" class="hidden bg-amber-500 text-white px-4 py-2 text-xs font-bold shadow-sm no-print">
+      <div class="max-w-7xl mx-auto flex items-center justify-center gap-2 text-center">
+        <span class="w-2 h-2 rounded-full bg-white animate-ping shrink-0"></span>
+        <span>Sin conexión a internet: los registros se están guardando localmente en este equipo. No cierre esta pestaña hasta que vuelva a aparecer "Firebase Live".</span>
+      </div>
+    </div>
+
+    <!-- =====================================================================
+         CONTENIDO PRINCIPAL
+         ===================================================================== -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6"><section id="view-carnet" class="space-y-6">
+      <nav class="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm no-print" aria-label="Secciones de Carnet Estudiantil">
+        <button type="button" onclick="switchSubTab('atencion')" id="tab-btn-atencion" class="carnet-tab is-active">Ventanilla</button>
+        <button type="button" onclick="switchSubTab('historial')" id="tab-btn-historial" class="carnet-tab">Historial (<span id="badge-historial">0</span>)</button>
+        <button type="button" onclick="switchSubTab('reportes')" id="tab-btn-reportes" class="carnet-tab">Reportes</button>
+        <button type="button" onclick="switchSubTab('permisos')" id="tab-btn-permisos" class="carnet-tab">Boletas de permiso (<span id="badge-permisos">0</span>)</button>
+        <button type="button" onclick="switchSubTab('especiales')" id="tab-btn-especiales" class="carnet-tab">Casos especiales (<span id="badge-especiales">0</span>)</button>
+      </nav>
+
+    <!-- ===================================================================== -->
+    <!-- VISTA 1: ATENCIÓN EN VENTANILLA Y BANDEJA RÁPIDA                      -->
+    <!-- ===================================================================== -->
+    <section id="subview-atencion" class="space-y-6 animate-fade">
+
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-amber-50/70 p-4 rounded-2xl border border-amber-200 shadow-sm">
+          <p class="text-[11px] font-bold text-amber-800 uppercase">Pago Pendiente</p>
+          <p id="kpi-pago" class="text-2xl font-black text-amber-700 mt-1">0</p>
+          <p class="text-[10px] text-amber-700">Con recargo en caja</p>
+        </div>
+        <div class="bg-emerald-50/70 p-4 rounded-2xl border border-emerald-200 shadow-sm">
+          <p class="text-[11px] font-bold text-emerald-800 uppercase">Entregados</p>
+          <p id="kpi-entregado" class="text-2xl font-black text-emerald-700 mt-1">0</p>
+          <p class="text-[10px] text-emerald-700">Carnet entregado</p>
+        </div>
+        <div class="bg-indigo-50/70 p-4 rounded-2xl border border-indigo-200 shadow-sm">
+          <p class="text-[11px] font-bold text-indigo-800 uppercase">Por Revisar (Sistemas)</p>
+          <p id="kpi-sistemas" class="text-2xl font-black text-indigo-700 mt-1">0</p>
+          <p class="text-[10px] text-indigo-700">Derivados a Sistemas</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <p class="text-[11px] font-bold text-slate-400 uppercase">Total Expedientes</p>
+          <p id="kpi-total" class="text-2xl font-black text-slate-900 mt-1">0</p>
+          <p class="text-[10px] text-slate-400">Registro unificado</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- PANEL IZQUIERDO INTELIGENTE (5 COLS) -->
+        <div class="lg:col-span-5 bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="bg-[#C8102E] px-6 py-4 text-white flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-extrabold">1. Identificar Estudiante</h2>
+              <p class="text-[11px] text-red-100">Prueba: <strong>76498A</strong> · <strong>802955</strong> · <strong>755019</strong></p>
+            </div>
+            <button type="button" onclick="resetWorkspace()" class="text-xs font-bold bg-black/20 hover:bg-black/30 px-3 py-1.5 rounded-xl">
+              Limpiar
+            </button>
+          </div>
+
+          <div class="p-6 space-y-5">
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+              <div class="sm:col-span-7">
+                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">N° Registro Estudiante *</label>
+                <input
+                  type="text"
+                  id="input-registro"
+                  maxlength="6"
+                  autocomplete="off"
+                  placeholder="Ej. 76498A"
+                  oninput="onStudentLookup(this.value)"
+                  class="w-full px-4 py-2.5 text-xl font-black tracking-widest uppercase bg-slate-50 border-2 border-slate-300 rounded-2xl focus:bg-white focus:border-[#C8102E] focus:outline-none"
+                />
+              </div>
+              <div class="sm:col-span-5">
+                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Fecha Operación</label>
+                <input type="date" id="input-fecha" class="w-full px-3.5 py-2.5 text-sm font-bold bg-slate-50 border-2 border-slate-200 rounded-2xl" />
+              </div>
+            </div>
+
+            <!-- MODO A: EXPEDIENTE EXISTENTE -->
+            <div id="mode-existing-expediente" class="hidden space-y-4 animate-fade">
+              <div class="rounded-2xl border-2 border-slate-200 bg-slate-50/80 p-4 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block">Expediente Activo</span>
+                    <span id="exp-motivo" class="text-sm font-black text-slate-900">MOTIVO: -</span>
+                  </div>
+                  <span id="exp-estado-badge" class="px-3 py-1 rounded-full text-xs font-extrabold border">ESTADO</span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 text-xs bg-white p-3 rounded-xl border border-slate-200/80">
+                  <div>
+                    <span class="text-[10px] font-bold text-slate-400 uppercase block">Código Tarjeta</span>
+                    <span id="exp-codigo" class="font-mono font-black text-slate-800">Sin asignar</span>
+                  </div>
+                  <div>
+                    <span class="text-[10px] font-bold text-slate-400 uppercase block">Carnet Físico</span>
+                    <span id="exp-carnet-fisico" class="font-bold text-slate-700">Con el estudiante</span>
+                  </div>
+                </div>
+
+                <div id="exp-next-step-box" class="pt-1 space-y-3"></div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100">
+                <div class="flex gap-1.5">
+                  <button type="button" onclick="openHistoryModal()" class="px-2.5 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-[11px] font-extrabold">
+  Ver Historial Completo
+</button>
+                  <button type="button" onclick="jumpToPermiso()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">
+                    + Boleta Permiso
+                  </button>
+                  <button type="button" onclick="jumpToEspecial()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">
+                    + Caso Especial
+                  </button>
+                </div>
+                <button type="button" onclick="forceNewCarnetForm()" class="text-[11px] font-bold text-[#C8102E] hover:underline">
+                  + Nuevo trámite
+                </button>
+              </div>
+            </div>
+
+            <!-- MODO B: NUEVO TRÁMITE DE CARNET -->
+            <form id="mode-new-carnet" onsubmit="handleCreateCarnet(event)" class="space-y-4 animate-fade">
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <label class="block text-xs font-bold text-slate-700 uppercase">2. Motivo de Solicitud *</label>
+                  <span id="motivo-selected-hint" class="text-[11px] font-bold text-slate-400">Ninguno seleccionado</span>
+                </div>
+                <div id="motivos-grid" class="grid grid-cols-2 gap-2"></div>
+              </div>
+
+              <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                <label class="flex items-start gap-2.5 cursor-pointer select-none">
+                  <input type="checkbox" id="new-recargo" onchange="syncNewCarnetFlowUI()" class="w-4 h-4 mt-0.5 rounded text-[#C8102E]" />
+                  <div>
+                    <span class="text-xs font-extrabold text-slate-900 block">Se generó RECARGO en la app (Estudiante va a pagar)</span>
+                    <span class="text-[11px] text-slate-500">Queda en <strong>PAGO PENDIENTE</strong> hasta que vuelva con su boleta pagada.</span>
+                  </div>
+                </label>
+
+                <div id="new-direct-delivery-box" class="pt-3 border-t border-slate-200 space-y-2.5">
+                  <div>
+                    <label class="block text-xs font-bold text-emerald-800 uppercase mb-1">Código de Tarjeta / Carnet *</label>
+                    <input
+                      type="text"
+                     id="new-codigo-tarjeta" maxlength="10" inputmode="numeric" oninput="this.value = this.value.replace(/\D/g, '').slice(0, 10)"
+                      placeholder="Ej. 0002687692"
+                      class="w-full px-3.5 py-2.5 rounded-xl border-2 border-emerald-300 bg-white font-mono text-sm font-black text-slate-900 focus:border-emerald-600 focus:outline-none"
+                    />
+                  </div>
+                  <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                    <input type="checkbox" id="new-entregado-check" checked class="w-4 h-4 rounded text-emerald-600" />
+                    <span class="text-xs font-extrabold text-emerald-900">Carnet entregado al estudiante</span>
+                  </label>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Observación (Opcional)</label>
+                <input type="text" id="new-obs" placeholder="Ej. Estudiante nuevo, intercambio, etc." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-medium" />
+              </div>
+
+              <button type="submit" id="btn-save-new-carnet" class="w-full py-3.5 px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-md transition">
+                Asignar Código y Marcar ENTREGADO
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- PANEL DERECHO: BANDEJA COMPARTIDA ESTILO TARJETA (7 COLS) -->
+        <div class="lg:col-span-7 bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="bg-[#63666A] px-5 py-4 text-white flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-extrabold">Bandeja Compartida de Carnets</h3>
+              <p class="text-[11px] text-slate-200">Consulta el historial de movimientos o avanza el estado directamente</p>
+            </div>
+            <button type="button" onclick="switchSubTab('historial')" class="text-xs font-bold bg-white/15 hover:bg-white/25 px-3 py-1.5 rounded-xl transition">
+              Tabla General →
+            </button>
+          </div>
+
+          <div class="p-3 bg-slate-50 border-b border-slate-200 flex flex-wrap gap-1.5">
+            <button type="button" onclick="setFilter('ALL')" id="flt-ALL" class="px-3 py-1 rounded-full text-[11px] font-extrabold bg-slate-900 text-white transition">Todos</button>
+            <button type="button" onclick="setFilter('PAGO PENDIENTE')" id="flt-PAGO PENDIENTE" class="px-3 py-1 rounded-full text-[11px] font-extrabold bg-amber-50 text-amber-800 border border-amber-300 transition">Pago Pendiente</button>
+            <button type="button" onclick="setFilter('POR REVISAR')" id="flt-POR REVISAR" class="px-3 py-1 rounded-full text-[11px] font-extrabold bg-indigo-50 text-indigo-800 border border-indigo-200 transition">Por Revisar (Sistemas)</button>
+            <button type="button" onclick="setFilter('ENTREGADO')" id="flt-ENTREGADO" class="px-3 py-1 rounded-full text-[11px] font-extrabold bg-emerald-50 text-emerald-800 border border-emerald-300 transition">Entregados</button>
+          </div>
+
+          <div class="p-3 bg-white border-b border-slate-100">
+            <div class="relative">
+              <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/></svg>
+              <input type="text" id="list-search" oninput="renderCarnetList()" placeholder="Buscar N° registro, código de tarjeta o motivo..." class="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#C8102E]" />
+            </div>
+          </div>
+
+          <div id="carnet-list-container" class="divide-y divide-slate-200 max-h-[640px] overflow-y-auto"></div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- VISTA 2: HISTORIAL GENERAL DE CARNETS (TABLA COMPLETA)                -->
+    <!-- ===================================================================== -->
+    <section id="subview-historial" class="hidden space-y-5 animate-fade">
+      <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-800">Historial General de Carnet Estudiantil</h2>
+            <p class="text-xs text-slate-500">Registro unificado de emisiones, entregas, reactualizaciones DANTE y revisiones de Sistemas</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="exportCarnetExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
+              Exportar Excel (.xls)
+            </button>
+            <button type="button" onclick="clearHistorialFilters()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
+              Limpiar Filtros
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-slate-100">
+          <input type="text" id="hist-search" oninput="renderHistorialTable()" placeholder="Buscar N° Registro o Código Tarjeta..." class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-semibold" />
+          <select id="hist-filter-estado" onchange="renderHistorialTable()" class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white">
+            <option value="ALL">Todos los estados</option>
+            <option value="PAGO PENDIENTE">PAGO PENDIENTE</option>
+            <option value="ENTREGADO">ENTREGADO</option>
+            <option value="POR REVISAR">POR REVISAR (Sistemas)</option>
+          </select>
+          <select id="hist-filter-motivo" onchange="renderHistorialTable()" class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white">
+            <option value="ALL">Todos los motivos</option>
+            <option value="NUEVO">NUEVO</option>
+            <option value="PERDIDO">PERDIDO</option>
+            <option value="DETERIORO">DETERIORO</option>
+            <option value="REINGRESANTE">REINGRESANTE</option>
+            <option value="CAMBIO_PENSUM">CAMBIO DE PENSUM</option>
+            <option value="CAMBIO_CARRERA">CAMBIO DE CARRERA</option>
+            <option value="FALLADO">FALLADO / PRUEBA</option>
+            <option value="INTERCAMBIO">INTERCAMBIO</option>
+          </select>
+          <input type="date" id="hist-filter-fecha" onchange="renderHistorialTable()" class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white" />
+        </div>
+      </div>
+
+      <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse whitespace-nowrap text-xs">
+            <thead>
+              <tr class="bg-[#C8102E] text-white text-[11px] font-extrabold uppercase tracking-wider">
+                <th class="py-3 px-3 border-r border-red-800/50">FECHA</th>
+                <th class="py-3 px-3 border-r border-red-800/50">N° REGISTRO</th>
+                <th class="py-3 px-3 border-r border-red-800/50">MOTIVO</th>
+                <th class="py-3 px-3 border-r border-red-800/50">CÓDIGO TARJETA</th>
+                <th class="py-3 px-3 border-r border-red-800/50">ESTADO</th>
+                <th class="py-3 px-3 border-r border-red-800/50">CARNET FÍSICO</th>
+                <th class="py-3 px-3 border-r border-red-800/50">ÚLTIMA OBSERVACIÓN</th>
+                <th class="py-3 px-3 border-r border-red-800/50">ASESOR</th>
+                <th class="py-3 px-3 text-center">ACCIONES</th>
+              </tr>
+            </thead>
+            <tbody id="historial-table-body" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- VISTA 3: REPORTE DETALLADO DE CARNET ESTUDIANTIL                      -->
+    <!-- ===================================================================== -->
+    <section id="subview-reportes" class="hidden space-y-6 animate-fade">
+
+      <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm flex flex-wrap items-end justify-between gap-4 no-print">
+        <div>
+          <h2 class="text-lg font-extrabold text-slate-800">Reporte Detallado de Carnet Estudiantil</h2>
+          <p class="text-xs text-slate-500">Análisis por motivos de emisión, recargos, reactualizaciones DANTE, derivaciones a Sistemas y asesores</p>
+        </div>
+
+        <div class="flex flex-wrap items-end gap-2.5">
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 mb-1">Desde</label>
+            <input type="date" id="rep-date-from" onchange="renderCarnetReport()" class="px-3 py-2 rounded-xl border-2 border-slate-200 text-xs font-bold bg-slate-50 focus:border-[#C8102E] focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 mb-1">Hasta</label>
+            <input type="date" id="rep-date-to" onchange="renderCarnetReport()" class="px-3 py-2 rounded-xl border-2 border-slate-200 text-xs font-bold bg-slate-50 focus:border-[#C8102E] focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 mb-1">Asesor</label>
+            <select id="rep-advisor-select" onchange="renderCarnetReport()" class="px-3 py-2 rounded-xl border-2 border-slate-200 text-xs font-bold bg-slate-50 focus:border-[#C8102E] focus:outline-none">
+              <option value="ALL">Todos los Asesores</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 mb-1">Estado</label>
+            <select id="rep-status-select" onchange="renderCarnetReport()" class="px-3 py-2 rounded-xl border-2 border-slate-200 text-xs font-bold bg-slate-50 focus:border-[#C8102E] focus:outline-none">
+              <option value="ALL">Todos los Estados</option>
+              <option value="PAGO PENDIENTE">PAGO PENDIENTE</option>
+              <option value="ENTREGADO">ENTREGADO</option>
+              <option value="POR REVISAR">POR REVISAR (Sistemas)</option>
+            </select>
+          </div>
+
+          <button type="button" onclick="clearReportFilters()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
+            Limpiar
+          </button>
+          <button type="button" onclick="exportCarnetExcel()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">
+            Exportar Excel (.xls)
+          </button>
+          <button type="button" onclick="exportCarnetCSV()" class="px-3.5 py-2 rounded-xl bg-slate-700 hover:bg-slate-800 text-white text-xs font-bold shadow-sm">
+            CSV
+          </button>
+          <button type="button" onclick="printCarnetReport()" class="px-4 py-2 rounded-xl bg-[#C8102E] hover:bg-[#9E0B22] text-white text-xs font-bold shadow-sm">
+            Imprimir Reporte
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <p class="text-[10px] font-bold text-slate-400 uppercase">Total Trámites</p>
+          <p id="rep-kpi-total" class="text-2xl font-black text-slate-900 mt-1">0</p>
+          <p id="rep-kpi-unique" class="text-[10px] text-slate-500 mt-1">0 estudiantes únicos</p>
+        </div>
+
+        <div class="bg-emerald-50/60 p-4 rounded-2xl border border-emerald-200 shadow-sm">
+          <p class="text-[10px] font-bold text-emerald-800 uppercase">Entregados</p>
+          <p id="rep-kpi-entregados" class="text-2xl font-black text-emerald-700 mt-1">0</p>
+          <p id="rep-kpi-tasa-entrega" class="text-[10px] text-emerald-700 font-semibold mt-1">0% efectividad</p>
+        </div>
+
+        <div class="bg-amber-50/60 p-4 rounded-2xl border border-amber-200 shadow-sm">
+          <p class="text-[10px] font-bold text-amber-800 uppercase">Pago Pendiente</p>
+          <p id="rep-kpi-pago" class="text-2xl font-black text-amber-700 mt-1">0</p>
+          <p id="rep-kpi-recargos" class="text-[10px] text-amber-700 font-semibold mt-1">0 recargos generados</p>
+        </div>
+
+        <div class="bg-indigo-50/60 p-4 rounded-2xl border border-indigo-200 shadow-sm">
+          <p class="text-[10px] font-bold text-indigo-800 uppercase">Por Revisar (Sistemas)</p>
+          <p id="rep-kpi-sistemas" class="text-2xl font-black text-indigo-700 mt-1">0</p>
+          <p id="rep-kpi-plastico" class="text-[10px] text-indigo-700 font-semibold mt-1">0 dejaron carnet físico</p>
+        </div>
+
+        <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <p class="text-[10px] font-bold text-slate-600 uppercase">Reactualiz. DANTE</p>
+          <p id="rep-kpi-dante" class="text-2xl font-black text-slate-800 mt-1">0</p>
+          <p class="text-[10px] text-slate-500 mt-1">1ras fallas resueltas</p>
+        </div>
+
+        <div class="bg-[#FDF2F4] p-4 rounded-2xl border border-red-200 shadow-sm">
+          <p class="text-[10px] font-bold text-[#C8102E] uppercase">Permisos / Especiales</p>
+          <p id="rep-kpi-extras" class="text-2xl font-black text-[#C8102E] mt-1">0 / 0</p>
+          <p class="text-[10px] text-[#C8102E] font-semibold mt-1">Boletas · Dañados/Fallados</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-800">Demanda por Motivo de Carnet</h3>
+              <p class="text-xs text-slate-500">Distribución de solicitudes según la causa reportada por el estudiante</p>
+            </div>
+            <span id="rep-top-motivo-badge" class="px-3 py-1 rounded-full bg-[#FDF2F4] text-[#C8102E] text-xs font-extrabold">Top: -</span>
+          </div>
+          <div class="h-72 relative">
+            <canvas id="chart-carnet-motivos"></canvas>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 bg-white p-6 rounded-3xl border border-slate-200 shadow-sm flex flex-col">
+          <h3 class="text-base font-extrabold text-slate-800 mb-1">Desglose Detallado por Motivo</h3>
+          <p class="text-xs text-slate-500 mb-4">Cantidad, participación, recargos y entregas por cada categoría</p>
+          <div class="overflow-x-auto flex-1">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 text-slate-600 font-bold uppercase text-[10px]">
+                <tr>
+                  <th class="py-2 px-2.5 rounded-l-lg">Motivo</th>
+                  <th class="py-2 px-2 text-right">Cant.</th>
+                  <th class="py-2 px-2 text-right">Recargos</th>
+                  <th class="py-2 px-2 text-right">Entreg.</th>
+                  <th class="py-2 px-2.5 text-right rounded-r-lg">%</th>
+                </tr>
+              </thead>
+              <tbody id="rep-motivos-table" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
+          <h3 class="text-base font-extrabold text-slate-800 mb-1">Atenciones y Movimientos por Asesor SAE</h3>
+          <p class="text-xs text-slate-500 mb-4">Comparativa de trámites gestionados en ventanilla</p>
+          <div class="h-64 relative">
+            <canvas id="chart-carnet-asesores"></canvas>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
+          <h3 class="text-base font-extrabold text-slate-800 mb-1">Distribución Actual por Estado</h3>
+          <p class="text-xs text-slate-500 mb-4">Proporción entre Pago Pendiente, Entregados y Por Revisar</p>
+          <div class="h-64 relative">
+            <canvas id="chart-carnet-estados"></canvas>
+          </div>
+        </div>
+      </div>
+
+     <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-base font-extrabold text-slate-800">Detalle de Soporte Técnico (Reactualizaciones DANTE y Derivaciones a Sistemas)</h3>
+            <p class="text-xs text-slate-500">Expedientes que requirieron reactualización en DANTE o revisión física por Sistemas</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="rep-soporte-count" class="px-3 py-1 rounded-full bg-indigo-50 text-indigo-800 text-xs font-extrabold">0 casos</span>
+            <button type="button" onclick="exportSoporteTecnicoExcel()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition no-print">
+              Excel (.xls)
+            </button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-800 text-white text-[10px] font-extrabold uppercase tracking-wider">
+                <th class="py-2.5 px-3">Registro</th>
+                <th class="py-2.5 px-3">Código Tarjeta</th>
+                <th class="py-2.5 px-3">Motivo Inicial</th>
+                <th class="py-2.5 px-3 text-center">Reactualizado DANTE</th>
+                <th class="py-2.5 px-3">Estado Actual</th>
+                <th class="py-2.5 px-3">Carnet Físico</th>
+                <th class="py-2.5 px-3">Última Nota / Asesor</th>
+              </tr>
+            </thead>
+            <tbody id="rep-soporte-table" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- REPORTE DE BOLETAS DE PERMISO Y CASOS ESPECIALES -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        <!-- Tabla de Boletas de Permiso -->
+        <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-800">Reporte de Boletas de Permiso</h3>
+              <p class="text-xs text-slate-500">Permisos temporales de ingreso emitidos en el periodo</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="rep-permisos-count" class="px-3 py-1 rounded-full bg-amber-50 text-amber-800 text-xs font-extrabold">0 boletas</span>
+              <button type="button" onclick="exportPermisosExcel()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold no-print">
+                Excel (.xls)
+              </button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-800 text-white text-[10px] font-extrabold uppercase tracking-wider">
+                  <th class="py-2.5 px-3">Emisión</th>
+                  <th class="py-2.5 px-3">Registro</th>
+                  <th class="py-2.5 px-3">Vigencia</th>
+                  <th class="py-2.5 px-3">Motivo / Obs.</th>
+                  <th class="py-2.5 px-3">Asesor</th>
+                </tr>
+              </thead>
+              <tbody id="rep-permisos-table" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Tabla de Casos Especiales -->
+        <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-800">Reporte de Casos Especiales</h3>
+              <p class="text-xs text-slate-500">Plásticos dañados o fallados (<span id="rep-plasticos-total" class="font-bold text-[#C8102E]">0</span> plásticos)</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="rep-especiales-count" class="px-3 py-1 rounded-full bg-[#FDF2F4] text-[#C8102E] text-xs font-extrabold">0 casos</span>
+              <button type="button" onclick="exportEspecialesExcel()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold no-print">
+                Excel (.xls)
+              </button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-800 text-white text-[10px] font-extrabold uppercase tracking-wider">
+                  <th class="py-2.5 px-3">Fecha</th>
+                  <th class="py-2.5 px-3">Registro</th>
+                  <th class="py-2.5 px-3">Tipo</th>
+                  <th class="py-2.5 px-3 text-center">Cant.</th>
+                  <th class="py-2.5 px-3">Detalle / Asesor</th>
+                </tr>
+              </thead>
+              <tbody id="rep-especiales-table" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- VISTA 4: BOLETAS DE PERMISO DE INGRESO                                -->
+    <!-- ===================================================================== -->
+    <section id="subview-permisos" class="hidden space-y-6 animate-fade">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-5 bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="bg-[#C8102E] px-6 py-4 text-white">
+            <h2 class="text-base font-extrabold">Emitir Boleta de Permiso Temporal</h2>
+            <p class="text-[11px] text-red-100">Ingreso autorizado mientras se tramita o revisa el carnet</p>
+          </div>
+          <form onsubmit="handleCreatePermiso(event)" class="p-6 space-y-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1">N° Registro *</label>
+              <input type="text" id="p-registro" required maxlength="6" placeholder="Ej. 564610" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-black uppercase" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Inicio *</label>
+                <input type="date" id="p-inicio" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Finalización *</label>
+                <input type="date" id="p-fin" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Motivo *</label>
+              <input type="text" id="p-motivo" required placeholder="Ej. Examen de grado / Revisión en Sistemas" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-semibold" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Observaciones</label>
+              <input type="text" id="p-obs" value="Entregado" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs" />
+            </div>
+            <button type="submit" class="w-full py-3 rounded-xl bg-[#C8102E] hover:bg-[#9E0B22] text-white font-extrabold text-xs">
+              Guardar Boleta de Permiso
+            </button>
+          </form>
+        </div>
+
+        <div class="lg:col-span-7 bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="bg-[#63666A] px-6 py-4 text-white">
+            <h3 class="text-sm font-extrabold">Boletas de Permiso Emitidas</h3>
+          </div>
+          <div id="permisos-list" class="p-4 space-y-2.5"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- VISTA 5: CASOS ESPECIALES (DAÑADO / FALLADO)                          -->
+    <!-- ===================================================================== -->
+    <section id="subview-especiales" class="hidden space-y-6 animate-fade">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-5 bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="bg-[#C8102E] px-6 py-4 text-white">
+            <h2 class="text-base font-extrabold">Caso Especial de Impresión / Chip</h2>
+            <p class="text-[11px] text-red-100">Control de plásticos dañados o fallas de fábrica</p>
+          </div>
+          <form onsubmit="handleCreateEspecial(event)" class="p-6 space-y-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1">N° Registro *</label>
+              <input type="text" id="e-registro" required maxlength="6" placeholder="Ej. 783322" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-black uppercase" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Incidencia *</label>
+                <select id="e-tipo" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold">
+                  <option value="DAÑADO">DAÑADO (Impresión / Atasco)</option>
+                  <option value="FALLADO">FALLADO (Chip / Lector)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Cant. Plásticos *</label>
+                <input type="number" id="e-cantidad" min="1" value="1" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Detalle y Autorización *</label>
+              <textarea id="e-obs" rows="3" required placeholder="Ej. Se imprimió con falla de color, se reimprime sin costo autorizado por Jefatura SAE..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs"></textarea>
+            </div>
+            <button type="submit" class="w-full py-3 rounded-xl bg-[#C8102E] hover:bg-[#9E0B22] text-white font-extrabold text-xs">
+              Registrar Caso Especial
+            </button>
+          </form>
+        </div>
+
+        <div class="lg:col-span-7 bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="bg-[#63666A] px-6 py-4 text-white">
+            <h3 class="text-sm font-extrabold">Historial de Casos Especiales</h3>
+          </div>
+          <div id="especiales-list" class="p-4 space-y-2.5"></div>
+        </div>
+      </div>
+    </section>
+
+  </section><div id="modal-history" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden animate-fade">
+      <div class="bg-[#C8102E] px-6 py-4 text-white flex items-center justify-between">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-red-100 block">Trazabilidad de Carnet Estudiantil</span>
+          <h3 id="modal-hist-title" class="text-base font-black">Historial · ------</h3>
+        </div>
+        <button type="button" onclick="closeHistoryModal()" class="w-8 h-8 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center">✕</button>
+      </div>
+
+      <div id="modal-hist-meta" class="px-6 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs"></div>
+
+      <div id="modal-hist-body" class="p-6 max-h-[60vh] overflow-y-auto space-y-3"></div>
+
+      <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
+        <button type="button" id="modal-hist-manage-btn" class="px-4 py-2 rounded-xl bg-[#C8102E] hover:bg-[#9E0B22] text-white text-xs font-extrabold">
+          Gestionar en Ventanilla
+        </button>
+        <button type="button" onclick="closeHistoryModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold">
+          Cerrar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  </main>
+  </div>
+
+  <!-- MODAL 1: EDITAR REGISTRO DE ATENCIÓN                                  -->
+  <!-- ===================================================================== -->
+  <div id="modal-edit" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-3xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden animate-fade-in">
+      <div class="bg-[#C8102E] px-6 py-4 flex items-center justify-between text-white">
+        <h3 class="text-sm font-extrabold uppercase tracking-wider">Editar Registro de Atención</h3>
+        <button type="button" onclick="closeModal('modal-edit')" class="text-white/80 hover:text-white text-lg font-bold">✕</button>
+      </div>
+      <form onsubmit="handleUpdateRecord(event)" class="p-6 space-y-4">
+        <input type="hidden" id="edit-record-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Registro del estudiante</label>
+          <input type="text" id="edit-registro" inputmode="text" maxlength="12" oninput="handleEditStudentCodeInput(this.value)" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold focus:outline-none focus:border-[#C8102E]" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Fecha</label>
+            <input type="date" id="edit-fecha" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold focus:outline-none focus:border-[#C8102E]" />
+            <p id="edit-fecha-help" class="mt-1 text-[10px] font-medium text-slate-400"></p>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Canal de Atención</label>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              id="edit-channel-btn-plataforma"
+              onclick="selectEditChannel('plataforma')"
+              class="px-3.5 py-2.5 rounded-xl border text-xs font-extrabold flex items-center justify-center gap-2 transition"
+            >
+              <span class="w-2.5 h-2.5 rounded-full bg-[#C8102E]"></span>
+              <span>PLATAFORMA</span>
+            </button>
+            <button
+              type="button"
+              id="edit-channel-btn-wati"
+              onclick="selectEditChannel('wati')"
+              class="px-3.5 py-2.5 rounded-xl border text-xs font-extrabold flex items-center justify-center gap-2 transition"
+            >
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+              <span>WATI</span>
+            </button>
+          </div>
+        </div>
+       <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-2">Trámites Solicitados (X)</label>
+          <div id="edit-procedures-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+
+          <div id="edit-congelamiento-subpanel" class="hidden mt-3 rounded-2xl bg-red-50/70 border border-[#C8102E]/30 p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+            <span class="text-[11px] font-extrabold text-[#C8102E] uppercase">Detalle de Retiro / Congelamiento</span>
+              <label class="inline-flex items-center gap-2 cursor-pointer select-none bg-white px-2.5 py-1 rounded-lg border border-red-100">
+                <input type="checkbox" id="edit-cong-carta-check" class="rounded text-[#C8102E] focus:ring-[#C8102E]" />
+                <span class="text-xs font-bold text-slate-800">Carta recepcionada</span>
+              </label>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" id="edit-cong-fee-btn-GRATIS" onclick="selectEditCongelamientoFee('GRATIS')" class="py-2 px-2.5 rounded-xl border text-xs font-extrabold transition">Retiro Gratis</button>
+              <button type="button" id="edit-cong-fee-btn-300" onclick="selectEditCongelamientoFee('300')" class="py-2 px-2.5 rounded-xl border text-xs font-extrabold transition">300 Bs</button>
+              <button type="button" id="edit-cong-fee-btn-500" onclick="selectEditCongelamientoFee('500')" class="py-2 px-2.5 rounded-xl border text-xs font-extrabold transition">500 Bs</button>
+            </div>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Observaciones</label>
+          <input type="text" id="edit-observaciones" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:border-[#C8102E]" />
+        </div>
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <button type="button" onclick="closeModal('modal-edit')" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Cancelar</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#C8102E] hover:bg-[#9E0B22] text-white text-xs font-bold">Guardar Cambios</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: CONFIRMACIÓN PERSONALIZADA (Reemplaza confirm())             -->
+  <!-- ===================================================================== -->
+  <div id="modal-confirm" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden animate-fade-in">
+      <div class="p-6">
+        <div class="w-12 h-12 rounded-2xl bg-red-50 text-[#C8102E] flex items-center justify-center mb-4">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/></svg>
+        </div>
+        <h3 id="confirm-title" class="text-base font-extrabold text-slate-900">¿Confirmar acción?</h3>
+        <p id="confirm-message" class="text-xs text-slate-600 mt-1.5 leading-relaxed">Esta acción no se puede deshacer.</p>
+        <div class="flex justify-end gap-2.5 mt-6">
+          <button type="button" onclick="closeModal('modal-confirm')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Cancelar</button>
+          <button type="button" id="confirm-accept-btn" class="px-4 py-2 rounded-xl bg-[#C8102E] hover:bg-[#9E0B22] text-white text-xs font-bold">Confirmar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 4: EXPEDIENTE CRONOLÓGICO DEL ESTUDIANTE (DESDE HISTORIAL)      -->
+  <!-- ===================================================================== -->
+  <div id="modal-student-timeline" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-3xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden animate-fade-in">
+      <div class="bg-[#C8102E] px-6 py-4 flex items-center justify-between text-white">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-red-100 block">Expediente Cronológico SAE</span>
+          <h3 id="timeline-modal-title" class="text-base font-black tracking-wide">Estudiante: ------</h3>
+        </div>
+        <button type="button" onclick="closeModal('modal-student-timeline')" class="w-8 h-8 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center">✕</button>
+      </div>
+
+      <div id="timeline-modal-summary" class="px-6 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-700">
+      </div>
+
+      <div id="timeline-modal-body" class="p-6 max-h-[65vh] overflow-y-auto space-y-3">
+      </div>
+
+      <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end">
+        <button type="button" onclick="closeModal('modal-student-timeline')" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold">Cerrar Expediente</button>
+      </div>
+    </div>
+  </div>
+<!-- MODAL EDITAR BOLETA DE PERMISO -->
+  <div id="modal-edit-permiso" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden animate-fade">
+      <div class="bg-[#C8102E] px-6 py-4 text-white flex items-center justify-between">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-red-100 block">Carnet Estudiantil</span>
+          <h3 class="text-base font-black">Editar Boleta de Permiso</h3>
+        </div>
+        <button type="button" onclick="closeEditPermisoModal()" class="w-8 h-8 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center">✕</button>
+      </div>
+      <form onsubmit="handleUpdatePermiso(event)" class="p-6 space-y-4">
+        <input type="hidden" id="edit-p-id" />
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">N° Registro *</label>
+          <input type="text" id="edit-p-registro" required maxlength="6" oninput="this.value = this.value.toUpperCase().replace(/[^0-9A]/g, '').slice(0, 6)" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-black uppercase" />
+          <p id="edit-p-reg-hint" class="text-[10px] text-slate-400 mt-1"></p>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Inicio *</label>
+            <input type="date" id="edit-p-inicio" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Finalización *</label>
+            <input type="date" id="edit-p-fin" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Motivo *</label>
+          <input type="text" id="edit-p-motivo" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-semibold" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Observaciones</label>
+          <input type="text" id="edit-p-obs" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs" />
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeEditPermisoModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Cancelar</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-[#C8102E] hover:bg-[#9E0B22] text-white text-xs font-extrabold">Guardar Cambios</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL EDITAR CASO ESPECIAL -->
+  <div id="modal-edit-especial" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden animate-fade">
+      <div class="bg-[#C8102E] px-6 py-4 text-white flex items-center justify-between">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-red-100 block">Carnet Estudiantil</span>
+          <h3 class="text-base font-black">Editar Caso Especial</h3>
+        </div>
+        <button type="button" onclick="closeEditEspecialModal()" class="w-8 h-8 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center">✕</button>
+      </div>
+      <form onsubmit="handleUpdateEspecial(event)" class="p-6 space-y-4">
+        <input type="hidden" id="edit-e-id" />
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">N° Registro *</label>
+          <input type="text" id="edit-e-registro" required maxlength="6" oninput="this.value = this.value.toUpperCase().replace(/[^0-9A]/g, '').slice(0, 6)" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-black uppercase" />
+          <p id="edit-e-reg-hint" class="text-[10px] text-slate-400 mt-1"></p>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Incidencia *</label>
+            <select id="edit-e-tipo" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold">
+              <option value="DAÑADO">DAÑADO (Impresión / Atasco)</option>
+              <option value="FALLADO">FALLADO (Chip / Lector)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Cant. Plásticos *</label>
+            <input type="number" id="edit-e-cantidad" min="1" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Detalle y Autorización *</label>
+          <textarea id="edit-e-obs" rows="3" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs"></textarea>
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeEditEspecialModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Cancelar</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-[#C8102E] hover:bg-[#9E0B22] text-white text-xs font-extrabold">Guardar Cambios</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  <!-- ===================================================================== -->
+  <!-- LÓGICA DE APLICACIÓN, FIREBASE (AUTH + FIRESTORE) Y ANALÍTICA         -->
+  <!-- ===================================================================== -->
+  <script type="module" src="../js/carnet.js?v=2"></script>
+</body>
+</html>
