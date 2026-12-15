@@ -248,3 +248,107 @@
       .dialog-body { padding: 15px; }
       .dialog-head, .dialog-footer { padding-left: 15px; padding-right: 15px; }
     }
+    /* Modal de crear/modificar aviso académico más amplio y legible */
+#compose-dialog {
+  width: min(1040px, calc(100vw - 2rem));
+  max-width: 1040px;
+  max-height: calc(100vh - 2rem);
+  padding: 0;
+  border-radius: 20px;
+}
+
+#compose-dialog .modal-head h2 {
+  font-size: 1.35rem;
+}
+
+#compose-dialog .modal-body {
+  font-size: 0.98rem;
+}
+
+#compose-dialog label,
+#compose-dialog .field-wrap > label,
+#compose-dialog .course-row-head strong,
+#compose-dialog .form-section-title {
+  font-size: 0.86rem;
+}
+
+#compose-dialog .field,
+#compose-dialog input.field,
+#compose-dialog select.field,
+#compose-dialog textarea.field,
+#compose-dialog input[type="date"] {
+  font-size: 1rem;
+  padding: 0.65rem 0.85rem;
+}
+
+#compose-dialog .field-help,
+#compose-dialog .form-hint,
+#compose-dialog .notice-banner,
+#compose-dialog [class*="hint"] {
+  font-size: 0.82rem;
+}
+
+#compose-dialog button {
+  font-size: 0.94rem;
+}
+/* Alineación uniforme de etiquetas y cajas en #compose-dialog */
+#compose-dialog .field-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.9rem 1rem;
+  align-items: start;
+}
+
+@media (max-width: 768px) {
+  #compose-dialog .field-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  #compose-dialog .field-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+#compose-dialog .field-wrap {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  min-width: 0;
+  width: 100%;
+  grid-column: span 1 !important;
+}
+
+#compose-dialog .field-wrap[data-span="2"] {
+  grid-column: span 2 !important;
+}
+
+#compose-dialog .field-wrap[data-span="4"],
+#compose-dialog .field-wrap:has(textarea) {
+  grid-column: 1 / -1 !important;
+}
+
+#compose-dialog .field-wrap > label {
+  display: flex;
+  align-items: flex-end;
+  min-height: 2.15em;
+  line-height: 1.25;
+  margin-bottom: 0.35rem;
+  font-size: 0.85rem;
+}
+
+#compose-dialog .field,
+#compose-dialog input.field,
+#compose-dialog select.field,
+#compose-dialog textarea.field,
+#compose-dialog input[type="date"],
+#compose-dialog input[type="number"],
+#compose-dialog input[type="text"] {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  font-size: 1rem;
+  padding: 0.65rem 0.85rem;
+}
