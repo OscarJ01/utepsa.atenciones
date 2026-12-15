@@ -400,6 +400,20 @@ service cloud.firestore {
         && resource.data.asesorUid == request.auth.uid;
     }
 
+   match /artifacts/{appId}/public/data/carnet_expedientes/{recordId} {
+      allow read, create, update: if isAdmin() || isAdvisor();
+      allow delete: if isAdmin();
+    }
+
+    match /artifacts/{appId}/public/data/carnet_permisos/{recordId} {
+      allow read, create, update: if isAdmin() || isAdvisor();
+      allow delete: if isAdmin();
+    }
+
+    match /artifacts/{appId}/public/data/carnet_especiales/{recordId} {
+      allow read, create, update: if isAdmin() || isAdvisor();
+      allow delete: if isAdmin();
+    }
     match /artifacts/{appId}/public/data/avisos_academicos/{avisoId} {
       allow read: if isAdmin() || isAdvisor();
 

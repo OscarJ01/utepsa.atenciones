@@ -1,0 +1,9 @@
+.carnet-tab { display:inline-flex; align-items:center; gap:.3rem; border-radius:.75rem; padding:.6rem .9rem; color:#475569; font-size:.75rem; font-weight:800; transition:background-color .15s,color .15s; }
+.carnet-tab:hover { background:#f1f5f9; color:#0f172a; }
+.carnet-tab.is-active { background:#C8102E; color:white; box-shadow:0 1px 3px #0002; }.animate-fade { animation: carnetFadeIn .2s cubic-bezier(.16,1,.3,1); }
+@keyframes carnetFadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }@media print {
+  .no-print, header, #modal-history { display: none !important; }
+  .print-only { display: block !important; }
+  body { background: #fff !important; }
+  #view-carnet { padding: 0 !important; }
+}

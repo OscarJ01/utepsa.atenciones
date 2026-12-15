@@ -762,9 +762,17 @@ import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.6.
 
         const isAdminUser = email === INITIAL_ADMIN_EMAIL || profile.rol === 'Administrador';
         const userName = String(profile.nombre || (isAdminUser ? 'Oscar Vargas' : email)).trim();
+        const roleLabel = (isAdminUser ? 'Administrador' : profile.rol || 'Asesor') + ' SAE';
+        const initials = userName.split(' ').slice(0, 2).map((part) => part[0]).join('').toUpperCase() || 'US';
         document.getElementById('header-user-name').textContent = userName;
-        document.getElementById('header-user-role').textContent = (isAdminUser ? 'Administrador' : profile.rol || 'Asesor') + ' SAE';
-        document.getElementById('header-user-initials').textContent = userName.split(' ').slice(0, 2).map((part) => part[0]).join('').toUpperCase() || 'US';
+        document.getElementById('header-user-role').textContent = roleLabel;
+        document.getElementById('header-user-initials').textContent = initials;
+        const sbName = document.getElementById('sidebar-user-name');
+        const sbRole = document.getElementById('sidebar-user-role');
+        const sbInit = document.getElementById('sidebar-user-initials');
+        if (sbName) sbName.textContent = userName;
+        if (sbRole) sbRole.textContent = roleLabel;
+        if (sbInit) sbInit.textContent = initials;
 
         currentUserProfile = {
           uid: user.uid,
@@ -780,21 +788,42 @@ import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.6.
 
     const menuToggle = document.getElementById('header-menu-toggle');
     const headerMenu = document.getElementById('header-menu');
-    menuToggle.addEventListener('click', () => {
-      const isOpen = !headerMenu.classList.contains('hidden');
-      headerMenu.classList.toggle('hidden', isOpen);
-      menuToggle.setAttribute('aria-expanded', String(!isOpen));
+    const sideMenu = document.getElementById('sae-side-menu');
+    const sideBackdrop = document.getElementById('sae-sidebar-backdrop');
+    const sideClose = document.getElementById('sidebar-menu-close');
+
+    function setSideDrawerOpen(open) {
+      if (sideMenu) {
+        sideMenu.classList.toggle('is-open', open);
+        sideMenu.setAttribute('aria-hidden', String(!open));
+      }
+      if (sideBackdrop) {
+        sideBackdrop.classList.toggle('is-visible', open);
+        sideBackdrop.setAttribute('aria-hidden', String(!open));
+      }
+      document.body.classList.toggle('sae-sidebar-open', open);
+      if (menuToggle) menuToggle.setAttribute('aria-expanded', String(open));
+    }
+
+    menuToggle?.addEventListener('click', (event) => {
+      event.stopPropagation();
+      const willOpen = !sideMenu?.classList.contains('is-open');
+      setSideDrawerOpen(willOpen);
+      headerMenu?.classList.add('hidden');
     });
+
+    sideClose?.addEventListener('click', () => setSideDrawerOpen(false));
+    sideBackdrop?.addEventListener('click', () => setSideDrawerOpen(false));
+
     document.addEventListener('click', (event) => {
-      if (!headerMenu.contains(event.target) && !menuToggle.contains(event.target)) {
+      if (headerMenu && !headerMenu.contains(event.target) && !menuToggle?.contains(event.target)) {
         headerMenu.classList.add('hidden');
-        menuToggle.setAttribute('aria-expanded', 'false');
       }
     });
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') {
-        headerMenu.classList.add('hidden');
-        menuToggle.setAttribute('aria-expanded', 'false');
+        headerMenu?.classList.add('hidden');
+        setSideDrawerOpen(false);
       }
     });
 
