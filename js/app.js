@@ -911,6 +911,7 @@ import {
           ? 'registro'
           : requestedTab;
       switchTab(initialTab);
+      if (initialTab === 'carnet') window.SAECarnet?.initialize();
     }
 
     window.confirmLogout = function () {
@@ -933,6 +934,7 @@ import {
             state.firebase.unsubscribeAcademicNotices = null;
           }
           window.SAERegistro?.destroyAdvisorNotes();
+          window.SAECarnet?.destroy();
           document.getElementById('academic-notification-container')?.replaceChildren();
           state.academicNotices = [];
           state.academicNoticesReady = false;
@@ -971,6 +973,7 @@ import {
           registro: 'registro.html',
           historial: 'historial.html',
           reportes: 'reportes.html',
+          carnet: 'carnet.html',
           asesores: 'asesores.html'
         };
         if (pageByTab[tabName] && document.body.dataset.page !== tabName) {
@@ -1432,12 +1435,21 @@ import {
 
   window.printExecutiveReport = async function () {
   try {
-    if (!window.SAEReports) throw new Error('El m?dulo de Reportes no est? cargado.');
+    if (!window.SAEReports) throw new Error('El módulo de Reportes no está cargado.');
+    window.SAEReports.setPrintingMode?.(true);
     window.SAEReports.renderMonthlyReport();
+
+    Object.values(state.charts || {}).forEach((chart) => {
+      if (chart) {
+        chart.options.animation = false;
+        chart.resize();
+        chart.update('none');
+      }
+    });
 
     // Espera a que el navegador termine de actualizar el reporte y sus gráficos.
     await new Promise((resolve) =>
-      requestAnimationFrame(() => requestAnimationFrame(resolve))
+      requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve, 180)))
     );
 
     window.print();
@@ -1447,6 +1459,8 @@ import {
       `No se pudo generar el reporte: ${err?.message || 'error desconocido'}`,
       'error'
     );
+  } finally {
+    window.SAEReports?.setPrintingMode?.(false);
   }
 };
 
