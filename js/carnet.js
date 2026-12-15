@@ -36,7 +36,7 @@ function startCarnetSync() {
   Object.keys(CARNET_COLLECTIONS).forEach((kind) => {
     const unsubscribe = onSnapshot(carnetRef(kind), (snapshot) => {
       const items = snapshot.docs.map((item) => ({ ...item.data(), id: item.id }));
-     if (kind === 'expedientes') expedientes = items.sort(compareExpedientesDesc);
+      if (kind === 'expedientes') expedientes = items.sort(compareExpedientesDesc);
       if (kind === 'permisos') permisos = items.sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''));
       if (kind === 'especiales') especiales = items.sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''));
       refreshAllCarnetViews();
@@ -189,7 +189,7 @@ function parseExpedienteDateTimeMs(exp) {
   const rawDate = String(lastMove.fecha || exp?.fecha || '').trim();
   const rawTime = String(lastMove.hora || '00:00').trim();
   const normalizedTime = /^\d{1,2}:\d{2}(:\d{2})?$/.test(rawTime)
-    ? rawTime.split(':').map((part, idx) => idx === 0 ? part.padStart(2, '0') : part.padStart(2, '0')).join(':')
+    ? rawTime.split(':').map((part) => part.padStart(2, '0')).join(':')
     : '00:00';
 
   if (/^\d{4}-\d{2}-\d{2}$/.test(rawDate)) {
@@ -290,7 +290,7 @@ function renderActiveExpediente(exp) {
 
   if (exp.estado === 'PAGO PENDIENTE') {
     nextBox.innerHTML = `
-     <form onsubmit="advanceExpediente(event, '${exp.id}', 'ENTREGADO')" class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2.5">
+      <form onsubmit="advanceExpediente(event, '${exp.id}', 'ENTREGADO')" class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2.5">
         <p class="text-xs font-extrabold text-emerald-900">Estudiante volvió con boleta pagada</p>
         <div>
           <label class="block text-[10px] font-bold text-emerald-800 uppercase mb-1">Código de Tarjeta antes de entregar *</label>
@@ -442,11 +442,11 @@ window.advanceExpediente = function (e, id, actionType) {
   const exp = expedientes.find(item => item.id === id);
   if (!exp) return;
 
- const fecha = document.getElementById('input-fecha')?.value || todayISO;
+  const fecha = document.getElementById('input-fecha')?.value || todayISO;
   const hora = new Date().toTimeString().slice(0, 5);
   exp.updatedAt = Date.now();
 
- if (actionType === 'ENTREGADO') {
+  if (actionType === 'ENTREGADO') {
     const rawStepCode = document.getElementById('step-codigo')?.value || '';
     const newCode = normalizeCardCode(rawStepCode);
     if (document.getElementById('step-codigo')) {
@@ -776,7 +776,7 @@ window.openHistoryModal = function (expIdOrRegistro) {
     'POR REVISAR': 'bg-indigo-100 text-indigo-900'
   };
 
- const sameStudentMoves = expedientes
+  const sameStudentMoves = expedientes
     .filter(item => item.registro === exp.registro)
     .flatMap(item => (item.historial || []).map(h => ({ ...h, motivoExp: item.motivo })));
 
@@ -923,9 +923,6 @@ window.openFullStudentHistory = function (rawRegistro = null) {
   switchSubTab('historial');
 };
 
-// =========================================================================
-// MÓDULO DE REPORTE DETALLADO (KPIs, GRÁFICOS, SOPORTE Y EXPORTACIÓN)
-// =========================================================================
 function populateReportAdvisorFilter() {
   const sel = document.getElementById('rep-advisor-select');
   if (!sel) return;
@@ -985,7 +982,7 @@ window.renderCarnetReport = function () {
   const recargosCount = rows.filter(r => r.recargoGenerado).length;
   const porRevisar = rows.filter(r => r.estado === 'POR REVISAR').length;
   const dejoPlasticoCount = rows.filter(r => r.estado === 'POR REVISAR' && r.dejoCarnet).length;
- const filteredPermisos = getFilteredReportPermisos();
+  const filteredPermisos = getFilteredReportPermisos();
   const filteredEspeciales = getFilteredReportEspeciales();
   const danteCount = rows.filter(r => r.reactualizadoDante).length;
   const tasaEntrega = total > 0 ? ((entregados / total) * 100).toFixed(1) : '0.0';
@@ -1097,6 +1094,7 @@ window.renderCarnetReport = function () {
           }]
         },
         options: {
+          animation: isPrintingCarnetReport ? false : undefined,
           responsive: true,
           maintainAspectRatio: false,
           plugins: { legend: { display: false } },
@@ -1124,10 +1122,10 @@ window.renderCarnetReport = function () {
           }]
         },
         options: {
-        animation: isPrintingCarnetReport ? false : undefined,
-        responsive: true,
-        maintainAspectRatio: false,
-        cutout: '62%',
+          animation: isPrintingCarnetReport ? false : undefined,
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '62%',
           plugins: {
             legend: { position: 'bottom', labels: { font: { size: 11, weight: '700' }, padding: 14 } }
           }
@@ -1166,7 +1164,6 @@ window.renderCarnetReport = function () {
     }
   }
 
-  // Renderizar tabla de Boletas de Permiso
   setText('rep-permisos-count', `${filteredPermisos.length} boleta${filteredPermisos.length === 1 ? '' : 's'}`);
   const permBody = document.getElementById('rep-permisos-table');
   if (permBody) {
@@ -1188,7 +1185,6 @@ window.renderCarnetReport = function () {
     }
   }
 
-  // Renderizar tabla de Casos Especiales
   const totalPlasticos = filteredEspeciales.reduce((sum, item) => sum + (parseInt(item.cantidad, 10) || 1), 0);
   setText('rep-especiales-count', `${filteredEspeciales.length} caso${filteredEspeciales.length === 1 ? '' : 's'}`);
   setText('rep-plasticos-total', totalPlasticos);
@@ -1327,6 +1323,7 @@ window.exportEspecialesExcel = function () {
   URL.revokeObjectURL(url);
   showToast(`Excel de casos especiales exportado (${rows.length} registros).`, 'bg-emerald-600');
 };
+
 window.exportSoporteTecnicoExcel = function () {
   const rows = getFilteredReportExpedientes().filter(r => r.reactualizadoDante || r.estado === 'POR REVISAR');
   if (rows.length === 0) {
@@ -1376,6 +1373,7 @@ window.exportSoporteTecnicoExcel = function () {
   URL.revokeObjectURL(url);
   showToast(`Excel de soporte técnico exportado (${rows.length} casos).`, 'bg-emerald-600');
 };
+
 window.exportCarnetExcel = function () {
   const rows = getFilteredReportExpedientes();
   if (rows.length === 0) {
@@ -1671,6 +1669,7 @@ function renderPermisos() {
   setText('badge-permisos', permisos.length);
   const listEl = document.getElementById('permisos-list');
   if (!listEl) return;
+
   const canDelete = isCurrentUserAdmin();
 
   if (permisos.length === 0) {
@@ -1822,7 +1821,6 @@ function renderEspeciales() {
   const listEl = document.getElementById('especiales-list');
   if (!listEl) return;
   const canDelete = isCurrentUserAdmin();
-
   if (especiales.length === 0) {
     listEl.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">No hay casos especiales registrados.</div>`;
     return;
