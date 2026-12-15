@@ -2326,8 +2326,13 @@ const AREA_CODE_TO_CAREER = Object.freeze({
       return `${month <= 6 ? 'I' : 'II'}-${year}`;
     }
 
-    function updateNoticePeriod() {
-      document.getElementById('notice-period').value = getAcademicPeriod(document.getElementById('notice-date').value);
+   function updateNoticePeriod(forceAuto = false) {
+      const periodInput = document.getElementById('notice-period');
+      const dateInput = document.getElementById('notice-date');
+      if (!periodInput || !dateInput) return;
+      if (!forceAuto && periodInput.dataset.manual === 'true' && periodInput.value.trim() !== '') return;
+      periodInput.value = getAcademicPeriod(dateInput.value);
+      periodInput.dataset.manual = 'false';
     }
 
     function applyCareerHead(preserveManualValue = false) {
@@ -2339,12 +2344,13 @@ const AREA_CODE_TO_CAREER = Object.freeze({
       else if (!preserveManualValue) owner.value = '';
       owner.placeholder = assignedHead ? 'Jefe asignado automáticamente' : 'Ingrese el responsable';
     }
-
-    function resetComposeForm() {
+function resetComposeForm() {
       const areaField = document.getElementById('notice-area');
+      const periodField = document.getElementById('notice-period');
       areaField.querySelectorAll('[data-legacy-area="true"]').forEach((option) => option.remove());
       document.getElementById('compose-form').reset();
       editingNoticeId = null;
+      if (periodField) periodField.dataset.manual = 'false';
       document.getElementById('compose-title').textContent = 'Crear aviso académico';
       document.getElementById('compose-submit').textContent = 'Publicar y notificar';
       document.getElementById('notice-module').value = '';
@@ -2352,7 +2358,7 @@ const AREA_CODE_TO_CAREER = Object.freeze({
       document.getElementById('notice-owner').value = '';
       applyCareerHead();
       document.getElementById('notice-date').value = localDateISO();
-      updateNoticePeriod();
+      updateNoticePeriod(true);
       document.getElementById('notice-effective').value = localDateISO();
       document.getElementById('course-rows').replaceChildren(courseRow());
       document.getElementById('affected-student-rows').replaceChildren();
@@ -2574,7 +2580,10 @@ const AREA_CODE_TO_CAREER = Object.freeze({
     document.getElementById('report-to').addEventListener('change', renderReport);
     document.getElementById('notice-action').addEventListener('change', updateAffectedStudentsVisibility);
     document.getElementById('notice-area').addEventListener('change', () => applyCareerHead());
-    document.getElementById('notice-date').addEventListener('change', updateNoticePeriod);
+    document.getElementById('notice-date').addEventListener('change', () => updateNoticePeriod(false));
+    document.getElementById('notice-period')?.addEventListener('input', (event) => {
+      event.currentTarget.dataset.manual = 'true';
+    });
 
     document.getElementById('notice-feed').addEventListener('click', async (event) => {
       const detailBtn = event.target.closest('[data-detail]');
